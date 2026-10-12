@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jigrotech/features/history/presentation/widgets/payment_receipt_widget.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -53,26 +54,24 @@ class PlanDetailsBottomSheet extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '${CurrencyFormatter.toINR(plan.amount)} Plan Details',
+                    CurrencyFormatter.toINR(plan.amount),
                     style: const TextStyle(
                       fontFamily: AppTypography.outfitBold,
-                      fontSize: 20,
+                      fontSize: 24,
                       fontWeight: FontWeight.bold,
                       color: AppColors.black,
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.close, color: AppColors.grey),
-                    onPressed: () => Navigator.pop(context),
-                  ),
                 ],
               ),
             ),
-            const Divider(height: 1),
 
             // Highlights
             Padding(
-              padding: const EdgeInsets.all(20.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 10.0,
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -94,6 +93,12 @@ class PlanDetailsBottomSheet extends StatelessWidget {
               ),
             ),
 
+            CustomPaint(
+              size: const Size(double.infinity, 1),
+              painter: DashedLinePainter(),
+            ),
+            SizedBox(height: 10),
+
             // Benefits Description
             Expanded(
               child: SingleChildScrollView(
@@ -102,17 +107,17 @@ class PlanDetailsBottomSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Plan Benefits & Description',
+                      'Plan Benefits',
                       style: TextStyle(
                         fontFamily: AppTypography.outfitBold,
-                        fontSize: 16,
+                        fontSize: 20,
                         fontWeight: FontWeight.w600,
                         color: AppColors.black,
                       ),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      plan.description,
+                      plan.cleanDescription,
                       style: const TextStyle(
                         fontFamily: AppTypography.outfitRegular,
                         fontSize: 14,
@@ -179,42 +184,33 @@ class PlanDetailsBottomSheet extends StatelessWidget {
     required String value,
     required IconData icon,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.light,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 14, color: AppColors.primary),
-              const SizedBox(width: 4),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.grey,
-                  fontFamily: AppTypography.outfitRegular,
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 16,
+                color: AppColors.grey,
+                fontFamily: AppTypography.outfitMedium,
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              fontFamily: AppTypography.outfitBold,
-              color: AppColors.black,
             ),
-          ),
-        ],
-      ),
+            const SizedBox(width: 4),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+                fontFamily: AppTypography.outfitMedium,
+                color: AppColors.grey,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+      ],
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:iconsax_plus/iconsax_plus.dart';
+import 'package:jigrotech/core/constants/app_assets.dart';
 import 'package:jigrotech/core/mixins/debounce_mixin.dart';
 import 'package:jigrotech/core/mixins/safe_set_state_mixin.dart';
 import 'package:jigrotech/core/mixins/ui_feedback_mixin.dart';
@@ -11,7 +13,7 @@ import '../../../../core/constants/app_typography.dart';
 class SearchServiceItem {
   final String title;
   final String category;
-  final IconData icon;
+  final String icon;
   final String routePath;
   final Map<String, String>? routeExtra;
 
@@ -59,13 +61,13 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Mobile Recharge",
       category: "Recharge & Bills",
-      icon: IconsaxPlusLinear.mobile,
+      icon: AppAssets.mobileRecharge,
       routePath: '/mobile-recharge',
     ),
     SearchServiceItem(
       title: "DTH Recharge",
       category: "Recharge & Bills",
-      icon: IconsaxPlusLinear.monitor,
+      icon: AppAssets.dthRecharge,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'dth',
@@ -77,7 +79,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "FASTag Recharge",
       category: "Recharge & Bills",
-      icon: IconsaxPlusLinear.car,
+      icon: AppAssets.fastTag,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'fastag',
@@ -89,7 +91,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Electricity Bill",
       category: "Recharge & Bills",
-      icon: IconsaxPlusLinear.bill,
+      icon: AppAssets.electricity,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'electricity',
@@ -101,7 +103,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Water Bill",
       category: "Recharge & Bills",
-      icon: IconsaxPlusLinear.drop,
+      icon: AppAssets.water,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'water_bill',
@@ -113,7 +115,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Cable TV",
       category: "Recharge & Bills",
-      icon: Icons.cable,
+      icon: AppAssets.dthRecharge,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'cable',
@@ -127,7 +129,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Broadband Bill",
       category: "Utility Bills",
-      icon: IconsaxPlusLinear.wifi,
+      icon: AppAssets.broadband,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'broadband',
@@ -139,7 +141,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Gas Bill",
       category: "Utility Bills",
-      icon: IconsaxPlusLinear.gas_station,
+      icon: AppAssets.lpgGas,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'gas',
@@ -151,7 +153,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "LPG Gas",
       category: "Utility Bills",
-      icon: Icons.fire_hydrant_alt,
+      icon: AppAssets.lpgGas,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'lpg',
@@ -165,7 +167,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Credit Card",
       category: "Financial Services",
-      icon: IconsaxPlusLinear.card,
+      icon: AppAssets.creditCard,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'credit_card',
@@ -177,7 +179,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Loan Repayment",
       category: "Financial Services",
-      icon: IconsaxPlusLinear.money,
+      icon: AppAssets.loanRepayment,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'loan',
@@ -189,7 +191,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Insurance",
       category: "Financial Services",
-      icon: IconsaxPlusLinear.document,
+      icon: AppAssets.insurance,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'insurance',
@@ -203,7 +205,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "Municipal Taxes",
       category: "Other Services",
-      icon: IconsaxPlusLinear.building,
+      icon: AppAssets.muncipal,
       routePath: '/bill-payment',
       routeExtra: {
         'serviceType': 'municipal_taxes',
@@ -215,7 +217,7 @@ class _SearchScreenState extends State<SearchScreen>
     SearchServiceItem(
       title: "PAN Services",
       category: "Other Services",
-      icon: IconsaxPlusLinear.card,
+      icon: AppAssets.pan,
       routePath: '/pan-services',
     ),
   ];
@@ -365,7 +367,7 @@ class _SearchScreenState extends State<SearchScreen>
                       vertical: 6,
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(8),
                       side: BorderSide(
                         color: isSelected
                             ? AppColors.primary
@@ -495,10 +497,7 @@ class _SearchScreenState extends State<SearchScreen>
                                   color: AppColors.lightPink,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: Icon(
-                                  item.icon,
-                                  color: AppColors.primary,
-                                ),
+                                child: SvgPicture.asset(item.icon),
                               ),
                               const SizedBox(width: 14),
                               Expanded(

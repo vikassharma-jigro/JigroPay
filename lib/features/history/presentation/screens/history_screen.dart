@@ -40,7 +40,13 @@ class _HistoryView extends StatefulWidget {
 class _HistoryViewState extends State<_HistoryView>
     with ScrollPaginationMixin<_HistoryView>, DebounceMixin, UiFeedbackMixin {
   final TextEditingController _searchController = TextEditingController();
-  final List<String> _filters = ['All', 'Success', 'Pending', 'Failed'];
+  final List<String> _filters = [
+    'All',
+    'Recharges',
+    'Utility Bills',
+    'Financial Services',
+    'Others',
+  ];
 
   //. On Search Changed
   void _onSearchChanged(String query) {
@@ -160,7 +166,7 @@ class _HistoryViewState extends State<_HistoryView>
                         backgroundColor: AppColors.white,
                         showCheckmark: false,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(8),
                           side: BorderSide(
                             color: isSelected
                                 ? AppColors.primary
@@ -169,7 +175,7 @@ class _HistoryViewState extends State<_HistoryView>
                         ),
                         onSelected: (_) {
                           hideKeyboard();
-                          context.read<HistoryCubit>().filterByStatus(filter);
+                          context.read<HistoryCubit>().filterByCategory(filter);
                         },
                       ),
                     );

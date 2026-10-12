@@ -29,6 +29,7 @@ abstract interface class RechargeRepository {
     required double amount,
     String? type,
     String? fetchId,
+    String? name,
   });
 
   /// Verifies a Razorpay payment on backend.

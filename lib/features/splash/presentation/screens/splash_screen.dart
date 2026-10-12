@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jigrotech/core/mixins/safe_set_state_mixin.dart';
+import 'package:jigrotech/core/services/biometric_service.dart';
+import 'package:jigrotech/core/services/storage_service.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/widgets/custom_dialogs.dart';
@@ -15,7 +18,7 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, SafeSetStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _bgFadeAnimation;
   late final Animation<double> _logoScaleAnimation;
@@ -23,6 +26,28 @@ class _SplashScreenState extends State<SplashScreen>
 
   bool _animationCompleted = false;
   SplashState? _pendingState;
+  final BiometricService _biometricService = BiometricService();
+  final StorageService _storageService = StorageService.instance;
+
+  bool _isLocked = false;
+
+  //. AppLock Authenticate
+  Future<void> _handleAppLockAuthentication() async {
+    final isAuthenticated = await _biometricService.authenticate(
+      reason: 'Authenticate to access JigroPay',
+    );
+
+    if (!mounted) return;
+
+    if (isAuthenticated) {
+      safeSetState(() => _isLocked = false);
+      context.go('/dashboard');
+    } else {
+      safeSetState(() {
+        _isLocked = true;
+      });
+    }
+  }
 
   @override
   void initState() {
@@ -73,7 +98,12 @@ class _SplashScreenState extends State<SplashScreen>
     if (!mounted) return;
     switch (state) {
       case SplashAuthenticated():
-        context.go('/dashboard');
+        if (_storageService.appLock) {
+          _handleAppLockAuthentication();
+        } else {
+          context.go('/dashboard');
+        }
+
       case SplashUnauthenticated(:final showOnboarding):
         context.go(showOnboarding ? '/onboarding' : '/login');
 
@@ -158,6 +188,30 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                 ),
+
+                if (_isLocked)
+                  Positioned(
+                    bottom: 60,
+                    left: 24,
+                    right: 24,
+                    child: Column(
+                      children: [
+                        IconButton(
+                          iconSize: 56,
+                          icon: const Icon(
+                            Icons.fingerprint,
+                            color: Colors.white,
+                          ),
+                          onPressed: _handleAppLockAuthentication,
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Tap to Unlock',
+                          style: TextStyle(color: Colors.white, fontSize: 16),
+                        ),
+                      ],
+                    ),
+                  ),
               ],
             );
           },

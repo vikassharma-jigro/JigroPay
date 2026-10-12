@@ -28,7 +28,6 @@ class TransactionCardWidget extends StatelessWidget {
         decoration: BoxDecoration(
           color: AppColors.white,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.02),
@@ -48,29 +47,34 @@ class TransactionCardWidget extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    transaction.operator?.isNotEmpty == true
-                        ? transaction.operator!
-                        : (transaction.type?.toUpperCase() ?? 'TRANSACTION'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: AppTypography.outfitBold,
-                      fontSize: 14,
-                      color: AppColors.black,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    transaction.number?.isNotEmpty == true
-                        ? transaction.number!
-                        : (transaction.orderId ?? ''),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: AppTypography.outfitRegular,
-                      fontSize: 12,
-                      color: AppColors.grey,
+                  RichText(
+                    text: TextSpan(
+                      children: [
+                        TextSpan(
+                          text:
+                              "${transaction.operator?.isNotEmpty == true ? transaction.operator! : (transaction.type?.toUpperCase() ?? 'TRANSACTION')} Recharge · ",
+                          style: const TextStyle(
+                            fontFamily: AppTypography.outfitMedium,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 16,
+                            color: AppColors.black,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+
+                        TextSpan(
+                          text: transaction.number?.isNotEmpty == true
+                              ? transaction.number!
+                              : (transaction.orderId ?? ''),
+                          style: const TextStyle(
+                            fontFamily: AppTypography.outfitMedium,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 16,
+                            color: AppColors.black,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -78,7 +82,8 @@ class TransactionCardWidget extends StatelessWidget {
                     DateFormatter.toDisplayDateTime(transaction.createdAt),
                     style: const TextStyle(
                       fontFamily: AppTypography.outfitRegular,
-                      fontSize: 11,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
                       color: AppColors.text,
                     ),
                   ),
@@ -91,34 +96,42 @@ class TransactionCardWidget extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  CurrencyFormatter.format(transaction.amount),
-                  style: const TextStyle(
+                  "${transaction.isPending
+                      ? ""
+                      : transaction.isFailed
+                      ? ""
+                      : "-"} ${CurrencyFormatter.toINRFull(transaction.amount)}",
+                  style: TextStyle(
                     fontFamily: AppTypography.outfitBold,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.black,
+                    color: transaction.isPending
+                        ? AppColors.warning
+                        : transaction.isFailed
+                        ? AppColors.black
+                        : Colors.red,
                   ),
                 ),
                 const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusBg,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    statusLabel,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontFamily: AppTypography.outfitMedium,
-                      color: statusColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+                // Container(
+                //   padding: const EdgeInsets.symmetric(
+                //     horizontal: 8,
+                //     vertical: 3,
+                //   ),
+                //   decoration: BoxDecoration(
+                //     color: statusBg,
+                //     borderRadius: BorderRadius.circular(6),
+                //   ),
+                //   child: Text(
+                //     statusLabel,
+                //     style: TextStyle(
+                //       fontSize: 11,
+                //       fontFamily: AppTypography.outfitMedium,
+                //       color: statusColor,
+                //       fontWeight: FontWeight.w600,
+                //     ),
+                //   ),
+                // ),
               ],
             ),
           ],
@@ -188,9 +201,12 @@ class TransactionCardWidget extends StatelessWidget {
     }
 
     return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(shape: BoxShape.circle),
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(8),
+      ),
       alignment: Alignment.center,
       child: ClipOval(
         clipBehavior: Clip.none,

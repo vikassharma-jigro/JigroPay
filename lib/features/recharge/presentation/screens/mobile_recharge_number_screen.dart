@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:iconsax_plus/iconsax_plus.dart';
+import 'package:jigrotech/core/constants/app_assets.dart';
 import 'package:jigrotech/core/mixins/safe_set_state_mixin.dart';
+import 'package:jigrotech/core/widgets/app_button.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -112,7 +117,7 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
     });
   }
 
-  void _navigateToPlan(String rawNumber, [String? contactName]) {
+  Future<void> _navigateToPlan(String rawNumber, [String? contactName]) async {
     if (_isNavigating) return;
 
     final clean = rawNumber.replaceAll(RegExp(r'\D'), '');
@@ -135,10 +140,18 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
 
     FocusManager.instance.primaryFocus?.unfocus();
 
-    context.push(
-      '/recharge-plans',
-      extra: {'mobileNumber': number, 'contactName': contactName},
-    );
+    try {
+      await context.push(
+        '/recharge-plans',
+        extra: {'mobileNumber': number, 'contactName': contactName},
+      );
+    } finally {
+      if (mounted) {
+        safeSetState(() {
+          _isNavigating = false;
+        });
+      }
+    }
   }
 
   @override
@@ -179,9 +192,13 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
               ),
               child: TextField(
                 controller: _searchController,
-                keyboardType: TextInputType.text,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(10),
+                ],
                 decoration: InputDecoration(
-                  hintText: 'Enter mobile number or name',
+                  hintText: 'Enter mobile number',
                   hintStyle: const TextStyle(
                     color: AppColors.grey,
                     fontSize: 14,
@@ -338,16 +355,18 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
           ),
         ),
         SizedBox(
-          height: 76,
+          height: 200,
           child: ListView.separated(
-            scrollDirection: Axis.horizontal,
+            scrollDirection: Axis.vertical,
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             itemCount: recents.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, index) {
               final item = recents[index];
               final itemNumber = item.number ?? '';
               final itemOperator = item.operator ?? '';
+              final itemIconUrl = item.displayIconUrl;
+              final name = item.name;
               return InkWell(
                 onTap: () => _navigateToPlan(itemNumber, itemOperator),
                 borderRadius: BorderRadius.circular(10),
@@ -355,7 +374,7 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
                   width: 160,
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: AppColors.lightGrey,
+                    color: AppColors.white,
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.border),
                   ),
@@ -363,34 +382,80 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        itemOperator.isNotEmpty ? itemOperator : itemNumber,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontFamily: AppTypography.outfitBold,
-                          color: AppColors.black,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        itemNumber,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.grey,
-                          fontFamily: AppTypography.outfitRegular,
-                        ),
-                      ),
-                      if (item.amount > 0)
-                        Text(
-                          CurrencyFormatter.format(item.amount),
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                      Row(
+                        children: [
+                          //. Operator Icon
+                          if (itemIconUrl.isNotEmpty)
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                image: DecorationImage(
+                                  image: NetworkImage(itemIconUrl),
+                                  fit: BoxFit.cover,
+                                ),
+                              ),
+                            ),
+
+                          const SizedBox(width: 4),
+
+                          //. Operator Name or Number
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name ?? itemNumber,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontFamily: AppTypography.outfitBold,
+                                  color: AppColors.black,
+                                ),
+                              ),
+
+                              const SizedBox(height: 2),
+                              Text(
+                                "+91 $itemNumber",
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: AppColors.grey,
+                                  fontFamily: AppTypography.outfitRegular,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
+                        ],
+                      ),
+
+                      Row(
+                        children: [
+                          //. Operator Name
+                          Text(
+                            "${itemOperator.isNotEmpty ? itemOperator : itemNumber} Recharge ",
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontFamily: AppTypography.outfitRegular,
+                              color: AppColors.grey,
+                            ),
+                          ),
+                          Spacer(),
+
+                          //. Amount
+                          if (item.amount > 0)
+                            Text(
+                              "last Recharge ${CurrencyFormatter.format(item.amount)}",
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                fontFamily: AppTypography.outfitRegular,
+                                color: AppColors.black,
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -413,20 +478,45 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.contacts, size: 48, color: AppColors.grey),
+            SvgPicture.asset(AppAssets.contactBook),
             const SizedBox(height: 12),
             const Text(
-              'Contact permission denied',
+              'Contact Access is Off',
               style: TextStyle(
-                fontFamily: AppTypography.outfitMedium,
-                fontSize: 15,
+                fontFamily: AppTypography.outfitBold,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
                 color: AppColors.black,
               ),
             ),
-            const SizedBox(height: 10),
-            ElevatedButton(
+            const SizedBox(height: 6),
+            const Text(
+              'JigroPay needs contact access to help you\nselect a mobile number for recharge.',
+              style: TextStyle(
+                fontFamily: AppTypography.outfitMedium,
+                fontSize: 16,
+                color: AppColors.grey,
+              ),
+            ),
+            const SizedBox(height: 50),
+            AppButton(
               onPressed: () => openAppSettings(),
-              child: const Text('Open Settings'),
+              label: 'Allow Contact Access',
+              width: MediaQuery.sizeOf(context).width * .9,
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () {
+                context.pop();
+              },
+              child: Text(
+                'Not Now',
+                style: TextStyle(
+                  fontSize: 16,
+                  color: AppColors.grey,
+                  fontFamily: AppTypography.outfitMedium,
+                ),
+              ),
             ),
           ],
         ),

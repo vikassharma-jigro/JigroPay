@@ -144,6 +144,7 @@ class RechargeCubit extends Cubit<RechargeState> {
     required RechargePlanModel plan,
     required String mobileNumber,
     required String opcode,
+    String? name,
   }) async {
     final previousState = state;
     emit(const RechargePaymentProcessing('Creating order...'));
@@ -152,7 +153,9 @@ class RechargeCubit extends Cubit<RechargeState> {
       opcode: opcode,
       number: mobileNumber,
       amount: plan.amount,
+      name: name,
     );
+    if (isClosed) return;
 
     switch (orderResult) {
       case Success(:final data):
@@ -166,6 +169,7 @@ class RechargeCubit extends Cubit<RechargeState> {
           contactNumber: mobileNumber,
           description: 'Recharge for ₹${plan.amount.toStringAsFixed(0)}',
         );
+        if (isClosed) return;
 
         switch (paymentResult) {
           case PaymentSuccess(
@@ -179,6 +183,7 @@ class RechargeCubit extends Cubit<RechargeState> {
               razorpayOrderId: orderId,
               razorpaySignature: signature,
             );
+            if (isClosed) return;
 
             switch (verifyResult) {
               case Success(:final data):
@@ -191,10 +196,16 @@ class RechargeCubit extends Cubit<RechargeState> {
                 );
               case Error(:final failure):
                 emit(RechargeError(failure.message));
+                if (previousState is RechargeLoaded && !isClosed) {
+                  emit(previousState);
+                }
             }
 
           case PaymentFailure(:final message):
             emit(RechargeError(message));
+            if (previousState is RechargeLoaded && !isClosed) {
+              emit(previousState);
+            }
 
           case PaymentDismissed():
             // User cancelled payment sheet — restore previous plans screen
@@ -203,10 +214,19 @@ class RechargeCubit extends Cubit<RechargeState> {
 
       case Error(:final failure):
         emit(RechargeError(failure.message));
+        if (previousState is RechargeLoaded && !isClosed) {
+          emit(previousState);
+        }
     }
   }
 
   void resetToLoaded(RechargeLoaded loadedState) {
     emit(loadedState);
+  }
+
+  @override
+  Future<void> close() {
+    _paymentService.dispose();
+    return super.close();
   }
 }

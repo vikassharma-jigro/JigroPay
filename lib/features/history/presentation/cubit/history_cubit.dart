@@ -7,8 +7,8 @@ import 'history_state.dart';
 class HistoryCubit extends Cubit<HistoryState> {
   HistoryCubit({
     required GetTransactionHistoryUseCase getTransactionHistoryUseCase,
-  })  : _getTransactionHistoryUseCase = getTransactionHistoryUseCase,
-        super(const HistoryInitial());
+  }) : _getTransactionHistoryUseCase = getTransactionHistoryUseCase,
+       super(const HistoryInitial());
 
   final GetTransactionHistoryUseCase _getTransactionHistoryUseCase;
 
@@ -16,18 +16,23 @@ class HistoryCubit extends Cubit<HistoryState> {
   Future<void> loadHistory({String? type, String? status}) async {
     emit(const HistoryLoading());
 
-    final result =
-        await _getTransactionHistoryUseCase(type: type, status: status, page: 1);
+    final result = await _getTransactionHistoryUseCase(
+      type: type,
+      status: status,
+      page: 1,
+    );
 
     switch (result) {
       case Success(:final data):
-        emit(HistoryLoaded(
-          allTransactions: data,
-          displayedTransactions: data,
-          currentPage: 1,
-          hasMore: data.isNotEmpty,
-          isLoadingMore: false,
-        ));
+        emit(
+          HistoryLoaded(
+            allTransactions: data,
+            displayedTransactions: data,
+            currentPage: 1,
+            hasMore: data.isNotEmpty,
+            isLoadingMore: false,
+          ),
+        );
       case Error(:final failure):
         emit(HistoryError(failure.message));
     }
@@ -46,28 +51,20 @@ class HistoryCubit extends Cubit<HistoryState> {
     emit(current.copyWith(isLoadingMore: true));
 
     final nextPage = current.currentPage + 1;
-    final result = await _getTransactionHistoryUseCase(
-      status: current.selectedFilter != 'All' ? current.selectedFilter : null,
-      page: nextPage,
-    );
+    final result = await _getTransactionHistoryUseCase(page: nextPage);
 
     switch (result) {
       case Success(:final data):
         if (data.isEmpty) {
-          emit(current.copyWith(
-            isLoadingMore: false,
-            hasMore: false,
-          ));
+          emit(current.copyWith(isLoadingMore: false, hasMore: false));
         } else {
           final existingIds = current.allTransactions.map((t) => t.id).toSet();
-          final uniqueNew =
-              data.where((t) => !existingIds.contains(t.id)).toList();
+          final uniqueNew = data
+              .where((t) => !existingIds.contains(t.id))
+              .toList();
 
           if (uniqueNew.isEmpty) {
-            emit(current.copyWith(
-              isLoadingMore: false,
-              hasMore: false,
-            ));
+            emit(current.copyWith(isLoadingMore: false, hasMore: false));
           } else {
             final updatedAll = [...current.allTransactions, ...uniqueNew];
             final updatedDisplayed = _applyFilters(
@@ -75,13 +72,15 @@ class HistoryCubit extends Cubit<HistoryState> {
               current.selectedFilter,
               current.searchQuery,
             );
-            emit(current.copyWith(
-              allTransactions: updatedAll,
-              displayedTransactions: updatedDisplayed,
-              currentPage: nextPage,
-              hasMore: data.length >= 10,
-              isLoadingMore: false,
-            ));
+            emit(
+              current.copyWith(
+                allTransactions: updatedAll,
+                displayedTransactions: updatedDisplayed,
+                currentPage: nextPage,
+                hasMore: data.length >= 10,
+                isLoadingMore: false,
+              ),
+            );
           }
         }
       case Error():
@@ -90,7 +89,7 @@ class HistoryCubit extends Cubit<HistoryState> {
   }
 
   /// Filters transactions by category/status tab ('All', 'Success', 'Pending', 'Failed').
-  void filterByStatus(String filter) {
+  void filterByCategory(String filter) {
     if (state is! HistoryLoaded) return;
     final current = state as HistoryLoaded;
 
@@ -100,10 +99,9 @@ class HistoryCubit extends Cubit<HistoryState> {
       current.searchQuery,
     );
 
-    emit(current.copyWith(
-      selectedFilter: filter,
-      displayedTransactions: filtered,
-    ));
+    emit(
+      current.copyWith(selectedFilter: filter, displayedTransactions: filtered),
+    );
   }
 
   /// Filters transactions by query (amount, operator, number, orderId).
@@ -117,10 +115,7 @@ class HistoryCubit extends Cubit<HistoryState> {
       query,
     );
 
-    emit(current.copyWith(
-      searchQuery: query,
-      displayedTransactions: filtered,
-    ));
+    emit(current.copyWith(searchQuery: query, displayedTransactions: filtered));
   }
 
   List<TransactionModel> _applyFilters(
@@ -130,14 +125,31 @@ class HistoryCubit extends Cubit<HistoryState> {
   ) {
     var result = list;
 
-    if (filter == 'Success') {
-      result = result.where((t) => t.isSuccess).toList();
-    } else if (filter == 'Pending') {
-      result = result.where((t) => t.isPending).toList();
-    } else if (filter == 'Failed') {
-      result = result.where((t) => t.isFailed).toList();
+    // 1. Category Filter
+    switch (filter) {
+      case 'Recharges':
+        result = result.where((t) => t.isRecharge).toList();
+        break;
+      case 'Utility Bills':
+        result = result.where((t) => t.isUtilityBill).toList();
+        break;
+      case 'Financial Services':
+        result = result.where((t) => t.isFinancialService).toList();
+        break;
+      case 'Others':
+        result = result
+            .where(
+              (t) => !t.isRecharge && !t.isUtilityBill && !t.isFinancialService,
+            )
+            .toList();
+        break;
+      case 'All':
+      default:
+        // No filter applied for 'All'
+        break;
     }
 
+    // 2. Search Query Filter
     if (query.trim().isNotEmpty) {
       final q = query.trim().toLowerCase();
       result = result.where((t) {

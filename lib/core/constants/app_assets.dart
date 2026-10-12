@@ -15,6 +15,7 @@ abstract final class AppAssets {
   static const String phoneBanner = 'assets/images/phoneBanner.svg';
   static const String user1 = 'assets/images/user1.png';
   static const String sun = 'assets/images/sun.svg';
+  static const String profile = 'assets/images/profile_icon.png';
 
   // ── Services — SVG ────────────────────────────────────────────────────────────
   static const String mobileRecharge = 'assets/icons/Frame-6.svg';
@@ -34,6 +35,11 @@ abstract final class AppAssets {
   static const String pan = 'assets/icons/personalcard.svg';
   static const String bike = 'assets/images/bike.png';
   static const String car = 'assets/images/car.png';
+  static const String termsConditions = 'assets/icons/icon.svg (15) 2.svg';
+  static const String privacyPolicy = 'assets/icons/icon.svg (14) 2.svg';
+  static const String appLock = 'assets/icons/lock.svg';
+  static const String logout = 'assets/icons/icon.svg (16) 2.svg';
+  static const String contactBook = 'assets/icons/contactBook.svg';
 
   // ── Help ─────────────────────────────────────────────────────────────────
   static const String phone = 'assets/icons/eva_phone-call-outline.svg';

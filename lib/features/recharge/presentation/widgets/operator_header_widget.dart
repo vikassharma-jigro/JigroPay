@@ -10,15 +10,18 @@ class OperatorHeaderWidget extends StatelessWidget {
     required this.operator,
     this.contactName,
     this.onChangeOperator,
+    this.operatorUrl,
   });
 
   final String mobileNumber;
   final OperatorModel operator;
   final String? contactName;
+  final String? operatorUrl;
   final VoidCallback? onChangeOperator;
 
   @override
   Widget build(BuildContext context) {
+    debugPrint("Image URL I got. : ${operator.imageUrl}");
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
@@ -78,8 +81,12 @@ class OperatorHeaderWidget extends StatelessWidget {
                   style: TextStyle(
                     fontFamily: AppTypography.outfitMedium,
                     fontSize: contactName != null ? 13 : 15,
-                    color: contactName != null ? AppColors.grey : AppColors.black,
-                    fontWeight: contactName != null ? FontWeight.normal : FontWeight.w600,
+                    color: contactName != null
+                        ? AppColors.grey
+                        : AppColors.black,
+                    fontWeight: contactName != null
+                        ? FontWeight.normal
+                        : FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 2),

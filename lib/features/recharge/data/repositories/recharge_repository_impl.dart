@@ -113,6 +113,7 @@ class RechargeRepositoryImpl implements RechargeRepository {
     required double amount,
     String? type,
     String? fetchId,
+    String? name,
   }) async {
     try {
       final body = {
@@ -121,6 +122,7 @@ class RechargeRepositoryImpl implements RechargeRepository {
         'amount': amount.toString(),
         if (type != null && type.isNotEmpty) 'type': type,
         if (fetchId != null && fetchId.isNotEmpty) 'fetch_id': fetchId,
+        'consumer_name': name,
       };
 
       final response = await _apiClient.post(

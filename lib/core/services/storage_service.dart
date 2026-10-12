@@ -24,18 +24,15 @@ class StorageService {
   static const String _keyIsSliderShown = 'IS_SLIDER';
   static const String _keyDarkMode = 'dark';
   static const String _keyUserName = 'userName';
+  static const String _keyAppLock = 'appLock';
 
   // ── Initialization ────────────────────────────────────────────────────────────
 
   /// Must be called once in [main()] before [runApp].
   static Future<void> init() async {
     instance._secure = const FlutterSecureStorage(
-      aOptions: AndroidOptions(
-        resetOnError: true,
-      ),
-      iOptions: IOSOptions(
-        accessibility: KeychainAccessibility.first_unlock,
-      ),
+      aOptions: AndroidOptions(resetOnError: true),
+      iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
     );
     instance._prefs = await SharedPreferences.getInstance();
   }
@@ -58,6 +55,10 @@ class StorageService {
   Future<void> setFcmToken(String token) =>
       _secure.write(key: _keyFcmToken, value: token);
 
+  bool get appLock => _prefs.getBool(_keyAppLock) ?? false;
+  Future<void> setAppLock({required bool value}) =>
+      _prefs.setBool(_keyAppLock, value);
+
   // ── Session flags ─────────────────────────────────────────────────────────────
 
   bool get isLoggedIn => _prefs.getBool(_keyIsLoggedIn) ?? false;
@@ -65,8 +66,7 @@ class StorageService {
       _prefs.setBool(_keyIsLoggedIn, value);
 
   bool get isOnboardingShown => _prefs.getBool(_keyIsSliderShown) ?? false;
-  Future<void> setOnboardingShown() =>
-      _prefs.setBool(_keyIsSliderShown, true);
+  Future<void> setOnboardingShown() => _prefs.setBool(_keyIsSliderShown, true);
 
   // ── Non-sensitive UI Prefs ────────────────────────────────────────────────────
 
@@ -75,8 +75,7 @@ class StorageService {
       _prefs.setBool(_keyDarkMode, value);
 
   String? get userName => _prefs.getString(_keyUserName);
-  Future<void> setUserName(String name) =>
-      _prefs.setString(_keyUserName, name);
+  Future<void> setUserName(String name) => _prefs.setString(_keyUserName, name);
 
   // ── Logout cleanup ────────────────────────────────────────────────────────────
 
@@ -88,6 +87,7 @@ class StorageService {
       _secure.delete(key: _keyMemberId),
       _prefs.remove(_keyIsLoggedIn),
       _prefs.remove(_keyUserName),
+      _prefs.remove(_keyAppLock),
     ]);
   }
 

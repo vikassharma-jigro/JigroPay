@@ -32,7 +32,7 @@ abstract final class AppColors {
   static const Color lightWhite = Color(0xffd7cece);
   static const Color lightWhite1 = Color(0xfff3f4f6);
   static const Color light = Color(0xffF8F7FA);
-  static const Color border = Color(0xffe5e7eb);
+  static const Color border = Color(0xffE9E5EF);
 
   // ── Accent ───────────────────────────────────────────────────────────────────
   static const Color blue = Color(0xff1b467d);

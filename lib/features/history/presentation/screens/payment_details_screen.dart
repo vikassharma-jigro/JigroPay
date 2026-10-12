@@ -229,7 +229,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen>
 
     String toName = categoryName;
 
-    String toSub = consumerNo.isNotEmpty ? "Account - $consumerNo" : type;
+    String toSub = consumerNo.isNotEmpty ? "Mobile Number - $consumerNo" : type;
 
     String formattedDate = _formatDateTime(tx.createdAt);
 
@@ -306,6 +306,7 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen>
             operatorCode: operatorCode,
             date: formattedDate,
             note: noteStr,
+            paymentMethod: tx.razorpayResponse?.method ?? '',
             amountInWords: _amountToWords(numericAmount),
             onCopyOrderId: (hideRefAndOrderId || orderId.isEmpty)
                 ? null

@@ -213,6 +213,7 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
           ? 'recharge'
           : serviceType,
     );
+    if (isClosed) return;
 
     switch (orderResult) {
       case Success(:final data):
@@ -226,6 +227,7 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
           contactNumber: consumerNumber,
           description: '${biller.name} Bill Payment',
         );
+        if (isClosed) return;
 
         switch (paymentResult) {
           case PaymentSuccess(
@@ -240,6 +242,7 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
               signature: signature,
               serviceType: serviceType,
             );
+            if (isClosed) return;
 
             switch (verifyResult) {
               case Success(:final data):
@@ -252,10 +255,16 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
                 );
               case Error(:final failure):
                 emit(BillPaymentError(failure.message));
+                if (previousState is BillersLoaded && !isClosed) {
+                  emit(previousState);
+                }
             }
 
           case PaymentFailure(:final message):
             emit(BillPaymentError(message));
+            if (previousState is BillersLoaded && !isClosed) {
+              emit(previousState);
+            }
 
           case PaymentDismissed():
             emit(previousState);
@@ -263,10 +272,19 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
 
       case Error(:final failure):
         emit(BillPaymentError(failure.message));
+        if (previousState is BillersLoaded && !isClosed) {
+          emit(previousState);
+        }
     }
   }
 
   void resetToLoaded(BillersLoaded loadedState) {
     emit(loadedState);
+  }
+
+  @override
+  Future<void> close() {
+    _paymentService.dispose();
+    return super.close();
   }
 }

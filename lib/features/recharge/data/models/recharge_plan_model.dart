@@ -157,6 +157,10 @@ class RechargePlanModel {
     return [RechargePlanModel.fromJson(json)];
   }
 
+  String get cleanDescription => description
+      .replaceAll(RegExp(r'Benefits?\s*[:\-]\s*', caseSensitive: false), '')
+      .trim();
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'amount': amount,

@@ -209,7 +209,7 @@ class ServiceCategoriesWidget extends StatelessWidget {
       ),
       ServiceItem(
         title: 'Cable\nTV',
-        iconPath: AppAssets.cableTv,
+        iconPath: AppAssets.dthRecharge,
         iconHeight: 32,
         iconWidth: 32,
         onTap: () => context.push(
@@ -646,7 +646,7 @@ class ServiceCategoriesWidget extends StatelessWidget {
                         ),
                         ServiceItem(
                           title: 'Cable\nTV',
-                          iconPath: AppAssets.cableTv,
+                          iconPath: AppAssets.dthRecharge,
                           iconHeight: 36,
                           onTap: () {
                             Navigator.pop(ctx);

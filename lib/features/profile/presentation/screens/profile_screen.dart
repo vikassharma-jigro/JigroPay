@@ -2,10 +2,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:jigrotech/core/constants/app_assets.dart';
+import 'package:jigrotech/core/mixins/safe_set_state_mixin.dart';
 import 'package:jigrotech/core/mixins/ui_feedback_mixin.dart';
+import 'package:jigrotech/core/services/biometric_service.dart';
+import 'package:jigrotech/core/services/storage_service.dart';
 import 'package:jigrotech/core/widgets/app_button.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -24,13 +28,16 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
+class _ProfileScreenState extends State<ProfileScreen>
+    with UiFeedbackMixin, SafeSetStateMixin {
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AuthCubit>().fetchProfile();
     });
+
+    appLock = _storageService.appLock;
   }
 
   void _confirmLogout(BuildContext context) {
@@ -45,90 +52,212 @@ class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
     );
   }
 
+  //. AppLock
+  bool appLock = false;
+
+  final BiometricService _biometricService = BiometricService();
+  final StorageService _storageService = StorageService.instance;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.white,
+      backgroundColor: AppColors.light,
+      appBar: AppBar(
+        backgroundColor: AppColors.light,
+        centerTitle: true,
+        title: const Text(
+          'My Profile',
+          style: TextStyle(color: AppColors.black, fontWeight: FontWeight.w600),
+        ),
+      ),
       body: RefreshIndicator(
         onRefresh: () => context.read<AuthCubit>().fetchProfile(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
             children: [
+              SizedBox(height: 40),
               _buildHeader(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 10),
-                    _buildSectionHeader("Profile", "Settings"),
-                    const SizedBox(height: 15),
-                    _buildListItem(
-                      icon: IconsaxPlusLinear.user,
-                      iconColor: AppColors.black,
-                      title: "Update Profile",
-                      subtitle: "Manage your personal profile details",
-                      onTap: () {
-                        final state = context.read<AuthCubit>().state;
-                        if (state is AuthAuthenticated) {
-                          _showEditProfileModal(
-                            context,
-                            state.user.name,
-                            state.user.email ?? '',
-                            state.user.profileImageUrl,
-                          );
-                        } else {
-                          _showEditProfileModal(context, '', '', null);
-                        }
-                      },
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 10),
+
+                  // Options
+                  Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                    _buildListItem(
-                      icon: IconsaxPlusLinear.clock_1,
-                      iconColor: AppColors.black,
-                      title: "Transaction History",
-                      subtitle: "View your past transactions & bill payments",
-                      onTap: () {
-                        if (widget.onNavigateTab != null) {
-                          widget.onNavigateTab!(2);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 25),
-                    _buildSectionHeader("Security", "& Privacy"),
-                    const SizedBox(height: 15),
-                    _buildListItem(
-                      icon: IconsaxPlusLinear.document,
-                      iconColor: AppColors.black,
-                      title: "Terms & Conditions",
-                      subtitle: "Read terms and conditions",
-                      onTap: () => CmsBottomSheet.show(
-                        context,
-                        title: "Terms & Conditions",
-                        pageKey: "terms_conditions",
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 32.0,
+                        horizontal: 20.0,
+                      ),
+                      child: Column(
+                        children: [
+                          // Update Profile
+                          _buildListItem(
+                            icon: AppAssets.profileIcon,
+                            iconColor: AppColors.primary,
+                            title: "Update Profile",
+                            subtitle: "Update your personal information",
+                            onTap: () {
+                              final state = context.read<AuthCubit>().state;
+                              if (state is AuthAuthenticated) {
+                                _showEditProfileModal(
+                                  context,
+                                  state.user.name,
+                                  state.user.email ?? '',
+                                  state.user.profileImageUrl,
+                                  state.user.phone,
+                                );
+                              } else {
+                                _showEditProfileModal(
+                                  context,
+                                  '',
+                                  '',
+                                  null,
+                                  '',
+                                );
+                              }
+                            },
+                          ),
+
+                          // Transaction History
+                          _buildListItem(
+                            icon: AppAssets.historyIcon,
+                            iconColor: AppColors.primary,
+                            title: "Transaction History",
+                            subtitle: "View your transactions",
+                            onTap: () {
+                              if (widget.onNavigateTab != null) {
+                                widget.onNavigateTab!(2);
+                              }
+                            },
+                          ),
+
+                          _buildListItem(
+                            icon: AppAssets.termsConditions,
+                            iconColor: AppColors.primary,
+                            title: "Terms & Conditions",
+                            subtitle: "Review our terms.",
+                            onTap: () => CmsBottomSheet.show(
+                              context,
+                              title: "Terms & Conditions",
+                              pageKey: "terms_conditions",
+                            ),
+                          ),
+                          _buildListItem(
+                            icon: AppAssets.privacyPolicy,
+                            iconColor: AppColors.primary,
+                            title: "Privacy & Policy",
+                            subtitle: "Learn about data privacy.",
+                            onTap: () => CmsBottomSheet.show(
+                              context,
+                              title: "Privacy Policy",
+                              pageKey: "privacy_policy",
+                            ),
+                          ),
+
+                          // App Lock
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              SvgPicture.asset(
+                                AppAssets.appLock,
+                                colorFilter: ColorFilter.mode(
+                                  AppColors.primary,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                              const SizedBox(width: 15),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'App Lock',
+                                      style: const TextStyle(
+                                        color: AppColors.black,
+                                        fontSize: 16,
+                                        fontFamily: AppTypography.outfitBold,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Secure your app.',
+                                      style: const TextStyle(
+                                        color: AppColors.grey,
+                                        fontSize: 12,
+                                        fontFamily: AppTypography.outfitRegular,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch.adaptive(
+                                inactiveThumbColor: AppColors.white,
+                                activeThumbColor: AppColors.primary,
+                                value: appLock,
+                                onChanged: (isAppLocked) async {
+                                  if (isAppLocked) {
+                                    // Try to authenticate first
+                                    final isAuthenticated =
+                                        await _biometricService.authenticate();
+                                    debugPrint(
+                                      "Is Authenticated : $isAuthenticated",
+                                    );
+
+                                    // Failed to authenticate
+                                    if (!isAuthenticated) {
+                                      showErrorToast(
+                                        "Failed to authenticate the lock. Please try again.",
+                                      );
+                                      safeSetState(() {
+                                        appLock = false;
+                                      });
+                                      return;
+                                    }
+
+                                    // Authentication Successful
+                                    await Future.delayed(
+                                      const Duration(milliseconds: 500),
+                                    );
+                                  }
+
+                                  await _storageService.setAppLock(
+                                    value: isAppLocked,
+                                  );
+
+                                  safeSetState(() {
+                                    appLock = isAppLocked;
+                                  });
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Divider(
+                            color: Colors.grey.shade200,
+                            thickness: 1,
+                            height: 1,
+                          ),
+                          const SizedBox(height: 12),
+
+                          _buildListItem(
+                            icon: AppAssets.logout,
+                            iconColor: Colors.red,
+                            title: "Logout",
+                            subtitle: "Log out of your account",
+                            onTap: () => _confirmLogout(context),
+                            isLast: true,
+                          ),
+                        ],
                       ),
                     ),
-                    _buildListItem(
-                      icon: IconsaxPlusLinear.shield_security,
-                      iconColor: AppColors.black,
-                      title: "Privacy & Policy",
-                      subtitle: "Read our privacy policy",
-                      onTap: () => CmsBottomSheet.show(
-                        context,
-                        title: "Privacy Policy",
-                        pageKey: "privacy_policy",
-                      ),
-                    ),
-                    _buildListItem(
-                      icon: IconsaxPlusLinear.logout_1,
-                      iconColor: Colors.red,
-                      title: "Logout",
-                      subtitle: "Log out of your account",
-                      onTap: () => _confirmLogout(context),
-                    ),
-                    const SizedBox(height: 40),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -138,192 +267,108 @@ class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
   }
 
   Widget _buildHeader() {
-    return SizedBox(
-      height: 240,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Background Curve
-          Positioned(
-            top: -100,
-            left: -150,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: const BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-
-          // User Info Section
-          Positioned(
-            bottom: 20,
-            left: 20,
-            right: 20,
-            child: BlocBuilder<AuthCubit, AuthState>(
-              builder: (context, state) {
-                String name = "User Name";
-                String phone = "";
-                String email = "";
-                String? profileImg;
-
-                if (state is AuthAuthenticated) {
-                  final user = state.user;
-                  name = user.name.isNotEmpty ? user.name : "User Name";
-                  phone = user.phone;
-                  email = user.email ?? "";
-                  profileImg = user.profileImageUrl;
-                }
-
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.white, width: 3),
-                      ),
-                      child: ClipOval(
-                        child:
-                            (profileImg != null &&
-                                profileImg.startsWith('http'))
-                            ? Image.network(
-                                profileImg,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) =>
-                                    const Icon(
-                                      Icons.person,
-                                      size: 50,
-                                      color: AppColors.grey,
-                                    ),
-                              )
-                            : const Icon(
-                                Icons.person,
-                                size: 50,
-                                color: AppColors.grey,
-                              ),
-                      ),
-                    ),
-                    const SizedBox(width: 15),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.black,
-                              fontSize: 20,
-                              fontFamily: AppTypography.outfitBold,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          if (phone.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              phone.startsWith('+') ? phone : "+91 $phone",
-                              style: TextStyle(
-                                color: AppColors.black.withValues(alpha: 0.8),
-                                fontSize: 14,
-                                fontFamily: AppTypography.outfitMedium,
-                              ),
-                            ),
-                          ],
-                          if (email.isNotEmpty) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              email,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.grey,
-                                fontSize: 12,
-                                fontFamily: AppTypography.outfitRegular,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    InkWell(
-                      onTap: () => _showEditProfileModal(
-                        context,
-                        name,
-                        email,
-                        profileImg,
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
-                          color: AppColors.secondary, // Pink color
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.edit,
-                          color: AppColors.white,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSectionHeader(String pinkText, String blackText) {
-    return Row(
+    return Column(
       children: [
-        Text(
-          pinkText,
-          style: const TextStyle(
-            color: AppColors.secondary, // Pink
-            fontSize: 16,
-            fontFamily: AppTypography.outfitBold,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          blackText,
-          style: const TextStyle(
-            color: AppColors.black,
-            fontSize: 16,
-            fontFamily: AppTypography.outfitBold,
-            fontWeight: FontWeight.bold,
-          ),
+        // User Info Section
+        BlocBuilder<AuthCubit, AuthState>(
+          builder: (context, state) {
+            String name = "User Name";
+            String phone = "";
+            String? profileImg;
+
+            if (state is AuthAuthenticated) {
+              final user = state.user;
+              name = user.name.isNotEmpty ? user.name : "User Name";
+              phone = user.phone;
+              profileImg = user.profileImageUrl;
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.pink,
+                    border: Border.all(color: AppColors.white, width: 3),
+                  ),
+                  child: ClipOval(
+                    child: (profileImg != null && profileImg.startsWith('http'))
+                        ? Image.network(
+                            profileImg,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Image.asset(AppAssets.profile),
+                          )
+                        : Image.asset(AppAssets.profile),
+                  ),
+                ),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.black,
+                    fontSize: 20,
+                    fontFamily: AppTypography.outfitBold,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (phone.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    phone.startsWith('+') ? phone : "+91 $phone",
+                    style: TextStyle(
+                      color: AppColors.black.withValues(alpha: 0.8),
+                      fontSize: 14,
+                      fontFamily: AppTypography.outfitMedium,
+                    ),
+                  ),
+                ],
+                // if (email.isNotEmpty) ...[
+                //   const SizedBox(height: 2),
+                //   Text(
+                //     email,
+                //     maxLines: 1,
+                //     overflow: TextOverflow.ellipsis,
+                //     style: const TextStyle(
+                //       color: AppColors.grey,
+                //       fontSize: 12,
+                //       fontFamily: AppTypography.outfitRegular,
+                //     ),
+                //   ),
+                // ],
+              ],
+            );
+          },
         ),
       ],
     );
   }
 
   Widget _buildListItem({
-    required IconData icon,
+    required String icon,
     required Color iconColor,
     required String title,
     required String subtitle,
     VoidCallback? onTap,
+    bool isLast = false,
   }) {
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 12.0),
+        padding: EdgeInsets.only(bottom: isLast ? 0.0 : 12.0),
         child: Column(
           children: [
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Icon(icon, color: iconColor, size: 24),
+                SvgPicture.asset(
+                  icon,
+                  colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+                ),
                 const SizedBox(width: 15),
                 Expanded(
                   child: Column(
@@ -351,14 +396,16 @@ class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
                   ),
                 ),
                 const Icon(
-                  Icons.arrow_forward,
+                  Icons.arrow_forward_ios_rounded,
                   color: AppColors.black,
                   size: 20,
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Divider(color: Colors.grey.shade200, thickness: 1, height: 1),
+            if (!isLast) ...[
+              const SizedBox(height: 12),
+              Divider(color: Colors.grey.shade200, thickness: 1, height: 1),
+            ],
           ],
         ),
       ),
@@ -370,11 +417,13 @@ class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
     String currentName,
     String currentEmail,
     String? currentAvatarUrl,
+    String currentMobile,
   ) {
     final nameController = TextEditingController(
       text: currentName == "User Name" ? "" : currentName,
     );
     final emailController = TextEditingController(text: currentEmail);
+    final mobileNumber = currentMobile;
     String? selectedImagePath;
     bool isSubmitting = false;
 
@@ -444,11 +493,8 @@ class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
                                     return Image.file(
                                       File(selectedImagePath!),
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(
-                                        Icons.person,
-                                        size: 50,
-                                        color: AppColors.grey,
-                                      ),
+                                      errorBuilder: (_, __, ___) =>
+                                          Image.asset(AppAssets.profile),
                                     );
                                   }
                                   if (currentAvatarUrl != null &&
@@ -457,18 +503,11 @@ class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
                                     return Image.network(
                                       currentAvatarUrl,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(
-                                        Icons.person,
-                                        size: 50,
-                                        color: AppColors.grey,
-                                      ),
+                                      errorBuilder: (_, __, ___) =>
+                                          Image.asset(AppAssets.profile),
                                     );
                                   }
-                                  return const Icon(
-                                    Icons.person,
-                                    size: 50,
-                                    color: AppColors.grey,
-                                  );
+                                  return Image.asset(AppAssets.profile);
                                 },
                               ),
                             ),
@@ -506,6 +545,30 @@ class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
                       ),
                     ),
                     const SizedBox(height: 20),
+
+                    Center(
+                      child: Text(
+                        currentName,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: AppTypography.outfitMedium,
+                        ),
+                      ),
+                    ),
+                    Center(
+                      child: Text(
+                        "+91 $mobileNumber",
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.grey,
+                          fontFamily: AppTypography.outfitMedium,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
                     const Text(
                       "Full Name",
                       style: TextStyle(
@@ -560,6 +623,7 @@ class _ProfileScreenState extends State<ProfileScreen> with UiFeedbackMixin {
                       controller: emailController,
                       keyboardType: TextInputType.emailAddress,
                       inputFormatters: [LengthLimitingTextInputFormatter(50)],
+                      readOnly: true,
                       decoration: InputDecoration(
                         hintText: "Enter email address",
                         contentPadding: const EdgeInsets.symmetric(

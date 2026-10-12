@@ -3,7 +3,7 @@ description: "A new Flutter project."
 publish_to: 'none'
 
 #------- android-------
-version: 1.0.0+8
+version: 1.0.0+9
 
 #------- ios-------
 # version: 1.0.0+1
@@ -60,6 +60,11 @@ dependencies:
   # ── DOT env to secure the keys ──
   flutter_dotenv: ^6.0.1
   package_info_plus: ^10.2.2
+
+  # ── Biometric Service ──
+  local_auth: ^3.0.2
+  local_auth_android: ^2.2.0
+  local_auth_darwin: ^2.0.4
 
 
 dev_dependencies:

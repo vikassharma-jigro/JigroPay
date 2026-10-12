@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:jigrotech/core/constants/app_assets.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 
@@ -17,6 +18,7 @@ class PaymentReceiptWidget extends StatelessWidget {
   final String? amountInWords;
   final String? iconUrl;
   final String? operatorCode;
+  final String? paymentMethod;
   final VoidCallback? onCopyRefId;
   final VoidCallback? onCopyOrderId;
   final VoidCallback? onCopyPaymentId;
@@ -36,6 +38,7 @@ class PaymentReceiptWidget extends StatelessWidget {
     this.amountInWords,
     this.iconUrl,
     this.operatorCode,
+    this.paymentMethod,
     this.onCopyRefId,
     this.onCopyOrderId,
     this.onCopyPaymentId,
@@ -43,6 +46,8 @@ class PaymentReceiptWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint("To Sub Value I received : $toName");
+
     bool isSuccess =
         status.toLowerCase().contains('success') ||
         status == '1' ||
@@ -84,8 +89,8 @@ class PaymentReceiptWidget extends StatelessWidget {
             child: Column(
               children: [
                 Image.asset(
-                  'assets/images/jigropay.png',
-                  height: 38,
+                  AppAssets.jigroPayHeading,
+                  height: 28,
                   errorBuilder: (context, error, stackTrace) => const Text(
                     "JigroPay",
                     style: TextStyle(
@@ -345,7 +350,7 @@ class PaymentReceiptWidget extends StatelessWidget {
                           style: TextStyle(color: AppColors.grey, fontSize: 13),
                         ),
                         Text(
-                          type!.toUpperCase(),
+                          type!.toUpperCase().split("_").join(" "),
                           style: const TextStyle(
                             color: AppColors.black,
                             fontSize: 13,
@@ -366,7 +371,30 @@ class PaymentReceiptWidget extends StatelessWidget {
                           style: TextStyle(color: AppColors.grey, fontSize: 13),
                         ),
                         Text(
-                          operatorCode!,
+                          toName,
+                          style: const TextStyle(
+                            color: AppColors.black,
+                            fontSize: 13,
+                            fontFamily: AppTypography.outfitBold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+
+                  // Payment Method
+                  if (paymentMethod != null && paymentMethod!.isNotEmpty) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          "Payment Method",
+                          style: TextStyle(color: AppColors.grey, fontSize: 13),
+                        ),
+
+                        Text(
+                          paymentMethod!.toUpperCase(),
                           style: const TextStyle(
                             color: AppColors.black,
                             fontSize: 13,
@@ -377,6 +405,7 @@ class PaymentReceiptWidget extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                   ],
+
                   if (date.isNotEmpty)
                     Text(
                       date,

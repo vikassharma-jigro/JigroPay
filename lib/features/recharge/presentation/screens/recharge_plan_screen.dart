@@ -146,13 +146,16 @@ class _RechargePlanViewState extends State<_RechargePlanView>
       );
     }
 
-    if (state is RechargeError && state is! RechargeLoaded) {
+    if (state is RechargeError) {
+      final isPaymentError =
+          state.message.toLowerCase().contains('pay') ||
+          state.message.toLowerCase().contains('order');
       return Center(
         child: EmptyStateWidget(
           icon: Icons.error_outline,
-          title: 'Unable to Load Plans',
+          title: isPaymentError ? 'Payment Failed' : 'Unable to Load Plans',
           subtitle: state.message,
-          actionLabel: 'Retry',
+          actionLabel: isPaymentError ? 'Reload Plans' : 'Retry',
           onAction: () {
             context.read<RechargeCubit>().loadOperatorAndPlans(
               mobileNumber: widget.mobileNumber,
@@ -274,10 +277,15 @@ class _RechargePlanViewState extends State<_RechargePlanView>
       context: context,
       plan: plan,
       onProceedToPay: () {
+        debugPrint(
+          'Contact name fetch from the mobile : ${widget.contactName}',
+        );
+
         context.read<RechargeCubit>().initiatePayment(
           plan: plan,
           mobileNumber: widget.mobileNumber,
           opcode: loadedState.operator.opcode,
+          name: widget.contactName,
         );
       },
     );

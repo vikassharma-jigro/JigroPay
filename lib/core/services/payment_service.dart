@@ -73,7 +73,9 @@ class PaymentService {
     String? email,
   }) {
     // Cancel any pending checkout
-    _completer?.complete(const PaymentDismissed());
+    if (_completer != null && !_completer!.isCompleted) {
+      _completer!.complete(const PaymentDismissed());
+    }
     _completer = Completer<PaymentResult>();
 
     final effectiveKey = (apiKey != null && apiKey.isNotEmpty)
@@ -114,9 +116,11 @@ class PaymentService {
     return _completer!.future;
   }
 
-  /// Must be called in the widget's [dispose] method to release Razorpay resources.
+  /// Must be called in the widget's or cubit's [dispose] / [close] method to release Razorpay resources.
   void dispose() {
-    _completer?.complete(const PaymentDismissed());
+    if (_completer != null && !_completer!.isCompleted) {
+      _completer!.complete(const PaymentDismissed());
+    }
     _completer = null;
     try {
       _razorpay?.clear();
@@ -128,7 +132,8 @@ class PaymentService {
   // ── Private event handlers ────────────────────────────────────────────────────
 
   void _onSuccess(PaymentSuccessResponse response) {
-    _completer?.complete(
+    if (_completer == null || _completer!.isCompleted) return;
+    _completer!.complete(
       PaymentSuccess(
         paymentId: response.paymentId ?? '',
         orderId: response.orderId ?? '',
@@ -139,10 +144,22 @@ class PaymentService {
   }
 
   void _onError(PaymentFailureResponse response) {
+    if (_completer == null || _completer!.isCompleted) return;
+
+    final rawMessage = response.message ?? '';
+    final isCancelled = response.code == Razorpay.PAYMENT_CANCELLED ||
+        rawMessage.toLowerCase().contains('cancel');
+
+    if (isCancelled) {
+      _completer!.complete(const PaymentDismissed());
+      _completer = null;
+      return;
+    }
+
     final msg = cleanApiMessage(response.message);
-    _completer?.complete(
+    _completer!.complete(
       PaymentFailure(
-        message: msg.isNotEmpty ? msg : 'Payment was cancelled or failed.',
+        message: msg.isNotEmpty ? msg : 'Payment failed.',
         code: response.code,
       ),
     );
@@ -151,9 +168,10 @@ class PaymentService {
 
   void _onExternalWallet(ExternalWalletResponse response) {
     debugPrint('[PaymentService] External wallet: ${response.walletName}');
+    if (_completer == null || _completer!.isCompleted) return;
     // External wallets complete asynchronously — keep completer open.
     // The result will be a dismissal from the user's perspective.
-    _completer?.complete(const PaymentDismissed());
+    _completer!.complete(const PaymentDismissed());
     _completer = null;
   }
 }

@@ -37,7 +37,7 @@ class PlanCategoryTabsWidget extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: isSelected ? AppColors.brandGradient : null,
                 color: isSelected ? null : Colors.grey.shade100,
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: isSelected ? Colors.transparent : Colors.grey.shade300,
                   width: 1,
@@ -51,7 +51,9 @@ class PlanCategoryTabsWidget extends StatelessWidget {
                         ? AppTypography.outfitBold
                         : AppTypography.outfitMedium,
                     fontSize: 13,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                    fontWeight: isSelected
+                        ? FontWeight.w600
+                        : FontWeight.normal,
                     color: isSelected ? Colors.white : AppColors.black,
                   ),
                 ),

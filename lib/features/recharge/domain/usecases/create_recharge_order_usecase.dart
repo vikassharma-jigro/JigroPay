@@ -12,6 +12,7 @@ class CreateRechargeOrderUseCase {
     required double amount,
     String? type,
     String? fetchId,
+    String? name,
   }) {
     return _repository.createOrder(
       opcode: opcode,
@@ -19,6 +20,7 @@ class CreateRechargeOrderUseCase {
       amount: amount,
       type: type,
       fetchId: fetchId,
+      name: name,
     );
   }
 }
