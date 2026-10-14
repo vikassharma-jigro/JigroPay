@@ -21,7 +21,14 @@ class OperatorHeaderWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    debugPrint("Image URL I got. : ${operator.imageUrl}");
+    final effectiveImageUrl =
+        (operatorUrl != null && operatorUrl!.trim().isNotEmpty)
+            ? operatorUrl!.trim()
+            : (operator.imageUrl != null &&
+                    operator.imageUrl!.trim().isNotEmpty)
+                ? operator.imageUrl!.trim()
+                : null;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
@@ -42,9 +49,9 @@ class OperatorHeaderWidget extends StatelessWidget {
               border: Border.all(color: Colors.grey.shade300),
             ),
             child: ClipOval(
-              child: operator.imageUrl != null && operator.imageUrl!.isNotEmpty
+              child: effectiveImageUrl != null
                   ? Image.network(
-                      operator.imageUrl!,
+                      effectiveImageUrl,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => const Icon(
                         Icons.signal_cellular_alt,

@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
 import '../../data/models/operator_model.dart';
 import '../../data/models/order_model.dart';
 import '../../data/models/recharge_plan_model.dart';
@@ -15,11 +16,11 @@ final class RechargeInitial extends RechargeState {
 }
 
 final class RechargeLoading extends RechargeState {
-  const RechargeLoading([this.message]);
-  final String? message;
+  const RechargeLoading([this.loadingWidget]);
+  final Widget? loadingWidget;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [loadingWidget];
 }
 
 final class RechargeLoaded extends RechargeState {
@@ -59,13 +60,13 @@ final class RechargeLoaded extends RechargeState {
 
   @override
   List<Object?> get props => [
-        operator,
-        categorisedPlans,
-        selectedCategory,
-        displayedPlans,
-        roffers,
-        searchQuery,
-      ];
+    operator,
+    categorisedPlans,
+    selectedCategory,
+    displayedPlans,
+    roffers,
+    searchQuery,
+  ];
 }
 
 final class RechargePaymentProcessing extends RechargeState {

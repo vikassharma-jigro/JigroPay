@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/material.dart';
 import 'package:jigrotech/features/recharge/data/models/recharge_plan_model.dart';
 import '../../../recharge/data/models/order_model.dart';
 import '../../data/models/bill_details_model.dart';
@@ -16,11 +17,12 @@ final class BillPaymentInitial extends BillPaymentState {
 }
 
 final class BillPaymentLoading extends BillPaymentState {
-  const BillPaymentLoading([this.message]);
+  const BillPaymentLoading([this.message, this.widget]);
   final String? message;
+  final Widget? widget;
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [message, widget];
 }
 
 final class BillersLoaded extends BillPaymentState {

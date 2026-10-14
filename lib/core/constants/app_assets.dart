@@ -40,6 +40,20 @@ abstract final class AppAssets {
   static const String appLock = 'assets/icons/lock.svg';
   static const String logout = 'assets/icons/icon.svg (16) 2.svg';
   static const String contactBook = 'assets/icons/contactBook.svg';
+  static const String loadingScreenWidget = 'assets/images/postPaidLoading.png';
+  static const String successScreenWidget = 'assets/images/postPaidSuccess.png';
+  static const String loadingElectricityWidget =
+      'assets/images/electricityLoading.png';
+  static const String successElectricityWidget =
+      'assets/images/electricitySuccess.png';
+
+  static const String lpgLoadingWidget = 'assets/images/lpgLoading.png';
+  static const String fastagLoadingWidget = 'assets/images/fastagLoading.png';
+  static const String broadbandLoadingWidget =
+      'assets/images/broadbandLoading.png';
+  static const String waterLoadingWidget = 'assets/images/waterLoading.png';
+  static const String dthLoadingWidget = 'assets/images/dthLoading.png';
+  static const String loanLoadingWidget = 'assets/images/loanLoading.png';
 
   // ── Help ─────────────────────────────────────────────────────────────────
   static const String phone = 'assets/icons/eva_phone-call-outline.svg';

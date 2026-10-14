@@ -13,7 +13,8 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
-import '../../../../core/widgets/app_button.dart';
+import '../../../help_support/presentation/screens/help_support_screen.dart';
+import '../../../history/presentation/widgets/payment_receipt_widget.dart';
 
 /// Arguments for navigating to [PaymentSuccessScreen].
 class PaymentSuccessArgs {
@@ -27,6 +28,7 @@ class PaymentSuccessArgs {
     this.billMonth,
     this.paidVia,
     this.opcode,
+    this.status = 'success',
   });
 
   final String serviceName;
@@ -38,9 +40,10 @@ class PaymentSuccessArgs {
   final String? billMonth;
   final String? paidVia;
   final String? opcode;
+  final String? status;
 }
 
-/// Clean-architecture Payment Success screen with PDF receipt generation & sharing.
+/// Redesigned Payment Success Screen matching the new receipt UI.
 class PaymentSuccessScreen extends StatefulWidget {
   const PaymentSuccessScreen({super.key, required this.args});
 
@@ -51,62 +54,19 @@ class PaymentSuccessScreen extends StatefulWidget {
 }
 
 class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
-    with TickerProviderStateMixin, UiFeedbackMixin {
-  late AnimationController _scaleController;
-  late AnimationController _fadeController;
-  late AnimationController _slideController;
-  late Animation<double> _scaleAnim;
-  late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
+    with UiFeedbackMixin {
   bool _isGeneratingPdf = false;
+  late ReceiptStatus _status;
 
   @override
   void initState() {
     super.initState();
     HapticFeedback.heavyImpact();
-
-    _scaleController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    );
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    );
-    _slideController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-
-    _scaleAnim = CurvedAnimation(
-      parent: _scaleController,
-      curve: Curves.elasticOut,
-    );
-    _fadeAnim = CurvedAnimation(parent: _fadeController, curve: Curves.easeIn);
-    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
-        .animate(
-          CurvedAnimation(parent: _slideController, curve: Curves.easeOutCubic),
-        );
-
-    _scaleController.forward();
-    Future.delayed(const Duration(milliseconds: 200), () {
-      if (mounted) {
-        _fadeController.forward();
-        _slideController.forward();
-      }
-    });
+    _status = ReceiptStatus.fromString(widget.args.status);
   }
 
-  @override
-  void dispose() {
-    _scaleController.dispose();
-    _fadeController.dispose();
-    _slideController.dispose();
-    super.dispose();
-  }
-
-  String _formattedDateTime() {
-    return DateFormat('dd MMM yyyy, HH:mm').format(DateTime.now());
+  String _formattedDate() {
+    return DateFormat('d MMM yyyy').format(DateTime.now());
   }
 
   String _effectiveTxnId() {
@@ -114,7 +74,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
       return widget.args.transactionId;
     }
     final rand = Random().nextInt(999999999);
-    return 'TXN$rand';
+    return 'JGP$rand';
   }
 
   Future<File> _generatePdfReceipt(
@@ -126,12 +86,6 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
     final String amountStr =
         double.tryParse(widget.args.amount)?.toStringAsFixed(2) ??
         widget.args.amount;
-    final String ticketId = txnId.replaceAll(RegExp(r'\D'), '');
-    final String formattedTicketId = ticketId.isNotEmpty
-        ? (ticketId.length > 13
-              ? ticketId.substring(ticketId.length - 13)
-              : ticketId.padLeft(13, '0'))
-        : '0120034399434';
 
     pdf.addPage(
       pw.Page(
@@ -176,9 +130,9 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                   ),
                   pw.SizedBox(height: 12),
                   pw.Text(
-                    'Thank you!',
+                    'Payment Successful!',
                     style: pw.TextStyle(
-                      fontSize: 22,
+                      fontSize: 20,
                       fontWeight: pw.FontWeight.bold,
                       color: PdfColor.fromHex('#0F172A'),
                     ),
@@ -199,56 +153,16 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                     thickness: 1,
                   ),
                   pw.SizedBox(height: 16),
-                  pw.Container(
-                    width: double.infinity,
-                    padding: const pw.EdgeInsets.symmetric(
-                      vertical: 14,
-                      horizontal: 16,
-                    ),
-                    decoration: pw.BoxDecoration(
-                      color: PdfColor.fromHex('#FAF5FF'),
-                      borderRadius: pw.BorderRadius.circular(12),
-                      border: pw.Border.all(
-                        color: PdfColor.fromHex('#E9D5FF'),
-                        width: 1,
-                      ),
-                    ),
-                    child: pw.Column(
-                      children: [
-                        pw.Text(
-                          'Total Amount Paid',
-                          style: pw.TextStyle(
-                            fontSize: 12,
-                            color: PdfColor.fromHex('#64748B'),
-                          ),
-                        ),
-                        pw.SizedBox(height: 4),
-                        pw.Text(
-                          'INR $amountStr',
-                          style: pw.TextStyle(
-                            fontSize: 24,
-                            fontWeight: pw.FontWeight.bold,
-                            color: PdfColor.fromHex('#8C2AC4'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  pw.SizedBox(height: 16),
-                  _pdfDetailRow('Receipt ID', formattedTicketId),
-                  _pdfDetailRow('Service Name', widget.args.serviceName),
-                  _pdfDetailRow('Provider', widget.args.providerName),
+                  _pdfDetailRow('Operator / Biller', widget.args.providerName),
                   _pdfDetailRow(
                     'Consumer / Mobile',
                     widget.args.consumerNumber,
                   ),
+                  _pdfDetailRow('Recharge Date', dateTime),
                   _pdfDetailRow('Transaction ID', txnId),
-                  if (widget.args.orderId != null &&
-                      widget.args.orderId!.isNotEmpty)
-                    _pdfDetailRow('Order ID', widget.args.orderId!),
-                  _pdfDetailRow('Date & Time', dateTime),
-                  _pdfDetailRow('Paid Via', paidVia),
-                  _pdfDetailRow('Status', 'SUCCESS'),
+                  _pdfDetailRow('Payment Method', paidVia),
+                  _pdfDetailRow('Amount', 'INR $amountStr'),
+                  _pdfDetailRow('Payment Status', 'SUCCESS'),
                   pw.SizedBox(height: 16),
                   pw.Container(
                     width: double.infinity,
@@ -258,7 +172,7 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
                       borderRadius: pw.BorderRadius.circular(8),
                     ),
                     child: pw.Text(
-                      'This is an electronically generated receipt from JigroPay, BBPS Verified & Secure Payment.',
+                      'This is an electronically generated receipt from JigroPay.',
                       style: pw.TextStyle(
                         fontSize: 9,
                         color: PdfColor.fromHex('#6B21A8'),
@@ -314,11 +228,12 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
     setState(() => _isGeneratingPdf = true);
     try {
       final file = await _generatePdfReceipt(txnId, dateTime, paidVia);
-      // ignore: deprecated_member_use
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text:
-            'JigroPay Receipt - ${widget.args.serviceName} Payment of INR ${widget.args.amount}',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text:
+              'JigroPay Receipt - ${widget.args.serviceName} Payment of INR ${widget.args.amount}',
+        ),
       );
     } catch (e) {
       showErrorToast('Error sharing receipt: $e');
@@ -336,19 +251,26 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
     try {
       final file = await _generatePdfReceipt(txnId, dateTime, paidVia);
       await OpenFile.open(file.path);
-      showSuccessToast('Receipt saved to device');
+      showSuccessToast('Receipt downloaded successfully');
     } catch (e) {
-      showErrorToast('Error saving receipt: $e');
+      showErrorToast('Error opening receipt: $e');
     } finally {
       if (mounted) setState(() => _isGeneratingPdf = false);
     }
   }
 
+  void _openHelpSupport() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const HelpSupportScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final String txnId = _effectiveTxnId();
-    final String dateTime = _formattedDateTime();
-    final String paidVia = widget.args.paidVia ?? 'Razorpay';
+    final String dateTime = _formattedDate();
+    final String paidVia = widget.args.paidVia ?? 'UPI';
 
     return PopScope(
       canPop: false,
@@ -356,290 +278,148 @@ class _PaymentSuccessScreenState extends State<PaymentSuccessScreen>
         if (!didPop) context.go('/dashboard');
       },
       child: Scaffold(
-        backgroundColor: AppColors.white,
+        backgroundColor: const Color(0xffF4F5F7),
         appBar: AppBar(
-          automaticallyImplyLeading: false,
-          backgroundColor: Colors.transparent,
+          backgroundColor: const Color(0xffF4F5F7),
           elevation: 0,
+          centerTitle: true,
           leading: IconButton(
-            icon: const Icon(Icons.close, color: AppColors.black),
+            icon: const Icon(Icons.arrow_back, color: Color(0xFF1E293B), size: 22),
             onPressed: () => context.go('/dashboard'),
+          ),
+          title: const Text(
+            "Payment Details",
+            style: TextStyle(
+              color: Color(0xFF1E293B),
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              fontFamily: AppTypography.outfitBold,
+            ),
           ),
           actions: [
             IconButton(
-              icon: const Icon(Icons.share_outlined, color: AppColors.black),
+              icon: _isGeneratingPdf
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator.adaptive(strokeWidth: 2),
+                    )
+                  : const Icon(
+                      Icons.share_outlined,
+                      color: Color(0xFF1E293B),
+                      size: 22,
+                    ),
               onPressed: _isGeneratingPdf
                   ? null
                   : () => _shareReceipt(txnId, dateTime, paidVia),
             ),
+            IconButton(
+              icon: const Icon(
+                Icons.help_outline_rounded,
+                color: Color(0xFF1E293B),
+                size: 22,
+              ),
+              onPressed: _openHelpSupport,
+            ),
+            const SizedBox(width: 4),
           ],
         ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+        body: SafeArea(
           child: Column(
             children: [
-              const SizedBox(height: 12),
-              // Animated Success Icon
-              ScaleTransition(
-                scale: _scaleAnim,
-                child: Container(
-                  width: 110,
-                  height: 110,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: AppColors.brandGradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: 0.35),
-                        blurRadius: 28,
-                        spreadRadius: 4,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.check_rounded,
-                    size: 60,
-                    color: Colors.white,
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  child: PaymentReceiptWidget(
+                    receiptStatus: _status,
+                    status: _status == ReceiptStatus.success
+                        ? "Success"
+                        : _status == ReceiptStatus.failed
+                            ? "Failed"
+                            : "Pending",
+                    amount: widget.args.amount,
+                    toName: widget.args.providerName,
+                    toSub: widget.args.consumerNumber,
+                    consumerNumber: widget.args.consumerNumber,
+                    paymentId: txnId,
+                    orderId: widget.args.orderId,
+                    date: dateTime,
+                    type: widget.args.serviceName,
+                    paymentMethod: paidVia,
+                    onContactSupport: _openHelpSupport,
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
 
-              // Title & Amount
-              FadeTransition(
-                opacity: _fadeAnim,
-                child: Column(
+              // Bottom buttons
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                decoration: const BoxDecoration(
+                  color: Color(0xffF4F5F7),
+                ),
+                child: Row(
                   children: [
-                    Text(
-                      '${widget.args.serviceName} Payment',
-                      style: AppTypography.h3.copyWith(color: AppColors.black),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Successful!',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                        fontFamily: AppTypography.outfitBold,
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            side: const BorderSide(
+                              color: Color(0xFFE2E8F0),
+                              width: 1.2,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            elevation: 0,
+                          ),
+                          onPressed: _isGeneratingPdf
+                              ? null
+                              : () => _downloadReceipt(txnId, dateTime, paidVia),
+                          child: const Text(
+                            "Download Receipt",
+                            style: TextStyle(
+                              color: Color(0xFF334155),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: AppTypography.outfitBold,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Your ${widget.args.serviceName.toLowerCase()} has been paid successfully.',
-                      textAlign: TextAlign.center,
-                      style: AppTypography.body2.copyWith(
-                        color: AppColors.grey,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 24,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.lightWhite1,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Text(
-                        '₹${widget.args.amount}',
-                        style: const TextStyle(
-                          fontSize: 32,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.black,
-                          fontFamily: AppTypography.outfitBold,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () => context.go('/dashboard'),
+                          child: const Text(
+                            "Done",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: AppTypography.outfitBold,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
-
-              // Transaction Details Card
-              SlideTransition(
-                position: _slideAnim,
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'TRANSACTION DETAILS',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.primary,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      _detailRow('Service', widget.args.serviceName),
-                      _detailRow('Provider', widget.args.providerName),
-                      _detailRow('Consumer No.', widget.args.consumerNumber),
-                      _detailRow('Transaction ID', txnId, canCopy: true),
-                      if (widget.args.orderId != null &&
-                          widget.args.orderId!.isNotEmpty)
-                        _detailRow('Order ID', widget.args.orderId!),
-                      if (widget.args.billMonth != null &&
-                          widget.args.billMonth!.isNotEmpty)
-                        _detailRow('Bill Month', widget.args.billMonth!),
-                      _detailRow('Date & Time', dateTime),
-                      _detailRow('Paid Via', paidVia),
-                      _detailRow(
-                        'Status',
-                        'COMPLETED',
-                        valueColor: AppColors.success,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Download / Share Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: AppColors.primary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: _isGeneratingPdf
-                          ? null
-                          : () => _downloadReceipt(txnId, dateTime, paidVia),
-                      icon: const Icon(
-                        Icons.download_rounded,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
-                      label: const Text(
-                        'Download PDF',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: const BorderSide(color: AppColors.primary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: _isGeneratingPdf
-                          ? null
-                          : () => _shareReceipt(txnId, dateTime, paidVia),
-                      icon: const Icon(
-                        Icons.share_outlined,
-                        color: AppColors.primary,
-                        size: 20,
-                      ),
-                      label: const Text(
-                        'Share Receipt',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // Done Button
-              AppButton(
-                label: 'Done',
-                onPressed: () => context.go('/dashboard'),
-              ),
-              const SizedBox(height: 32),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _detailRow(
-    String label,
-    String value, {
-    Color? valueColor,
-    bool canCopy = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.grey,
-              fontFamily: AppTypography.outfitRegular,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: valueColor ?? AppColors.black,
-                      fontFamily: AppTypography.outfitBold,
-                    ),
-                  ),
-                ),
-                if (canCopy) ...[
-                  const SizedBox(width: 4),
-                  InkWell(
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: value));
-                      showLoadingToast('Copied to clipboard');
-                    },
-                    child: const Icon(
-                      Icons.copy,
-                      size: 14,
-                      color: AppColors.grey,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

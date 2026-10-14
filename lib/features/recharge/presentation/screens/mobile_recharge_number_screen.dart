@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:iconsax_plus/iconsax_plus.dart';
 import 'package:jigrotech/core/constants/app_assets.dart';
 import 'package:jigrotech/core/mixins/safe_set_state_mixin.dart';
 import 'package:jigrotech/core/widgets/app_button.dart';
@@ -117,7 +116,11 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
     });
   }
 
-  Future<void> _navigateToPlan(String rawNumber, [String? contactName]) async {
+  Future<void> _navigateToPlan(
+    String rawNumber, [
+    String? contactName,
+    String? operatorUrl,
+  ]) async {
     if (_isNavigating) return;
 
     final clean = rawNumber.replaceAll(RegExp(r'\D'), '');
@@ -143,7 +146,11 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
     try {
       await context.push(
         '/recharge-plans',
-        extra: {'mobileNumber': number, 'contactName': contactName},
+        extra: {
+          'mobileNumber': number,
+          'contactName': contactName,
+          'operatorUrl': operatorUrl,
+        },
       );
     } finally {
       if (mounted) {
@@ -367,8 +374,15 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
               final itemOperator = item.operator ?? '';
               final itemIconUrl = item.displayIconUrl;
               final name = item.name;
+              final displayName = (name != null && name.trim().isNotEmpty)
+                  ? name.trim()
+                  : null;
               return InkWell(
-                onTap: () => _navigateToPlan(itemNumber, itemOperator),
+                onTap: () => _navigateToPlan(
+                  itemNumber,
+                  displayName,
+                  itemIconUrl.isNotEmpty ? itemIconUrl : null,
+                ),
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   width: 160,

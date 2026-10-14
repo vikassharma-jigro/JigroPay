@@ -175,6 +175,23 @@ class ServiceCategoriesWidget extends StatelessWidget {
         ),
       ),
       ServiceItem(
+        title: 'LIC\nPremium',
+        iconPath: AppAssets.insurance,
+        iconHeight: 32,
+        iconWidth: 32,
+        onTap: () => context.push(
+          '/bill-payment',
+          extra: {
+            'serviceType': 'lic',
+            'title': 'LIC Premium',
+            'value1': 'Enter email address',
+            'value2': 'Enter DOB',
+            'accountNumberLabel': 'Policy Number',
+            'accountNumberHint': 'Enter LIC policy number',
+          },
+        ),
+      ),
+      ServiceItem(
         title: 'Credit Card\nBill',
         iconPath: AppAssets.creditCard,
         iconHeight: 32,
@@ -194,16 +211,16 @@ class ServiceCategoriesWidget extends StatelessWidget {
 
     final List<ServiceItem> moreServices = [
       ServiceItem(
-        title: 'Postpaid\nBill',
-        iconPath: AppAssets.mobileRecharge,
+        title: 'EMI\nPayment',
+        iconPath: AppAssets.loanRepayment,
         iconHeight: 32,
         onTap: () => context.push(
           '/bill-payment',
           extra: {
-            'serviceType': 'postpaid',
-            'title': 'Postpaid Mobile Bill',
-            'accountNumberLabel': 'Mobile Number',
-            'accountNumberHint': 'Enter 10-digit mobile number',
+            'serviceType': 'emi_payment',
+            'title': 'EMI Payment',
+            'accountNumberLabel': 'Loan Number',
+            'accountNumberHint': 'Enter loan number',
           },
         ),
       ),
@@ -293,6 +310,7 @@ class ServiceCategoriesWidget extends StatelessWidget {
                 Expanded(child: _buildGridItem(financialServices[0])),
                 Expanded(child: _buildGridItem(financialServices[1])),
                 Expanded(child: _buildGridItem(financialServices[2])),
+                Expanded(child: _buildGridItem(financialServices[3])),
               ],
             ),
           ),
@@ -306,6 +324,8 @@ class ServiceCategoriesWidget extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Expanded(child: _buildGridItem(moreServices[0])),
+                Expanded(child: _buildGridItem(moreServices[1])),
                 Expanded(child: _buildGridItem(moreServices[2])),
                 Expanded(child: _buildGridItem(moreServices[3])),
               ],
@@ -724,6 +744,25 @@ class ServiceCategoriesWidget extends StatelessWidget {
                             );
                           },
                         ),
+                        ServiceItem(
+                          title: 'LIC\nPremium',
+                          iconPath: AppAssets.insurance,
+                          iconHeight: 38,
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            context.push(
+                              '/bill-payment',
+                              extra: {
+                                'serviceType': 'lic',
+                                'title': 'LIC Premium',
+                                'value1': 'Enter email address',
+                                'value2': 'Enter DOB',
+                                'accountNumberLabel': 'Policy Number',
+                                'accountNumberHint': 'Enter LIC policy number',
+                              },
+                            );
+                          },
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),
@@ -758,6 +797,20 @@ class ServiceCategoriesWidget extends StatelessWidget {
                             Navigator.pop(ctx);
                             context.push('/pan-services');
                           },
+                        ),
+                        ServiceItem(
+                          title: 'EMI\nPayment',
+                          iconPath: AppAssets.loanRepayment,
+                          iconHeight: 32,
+                          onTap: () => context.push(
+                            '/bill-payment',
+                            extra: {
+                              'serviceType': 'emi_payment',
+                              'title': 'EMI Payment',
+                              'accountNumberLabel': 'Loan Number',
+                              'accountNumberHint': 'Enter loan number',
+                            },
+                          ),
                         ),
                       ],
                     ),

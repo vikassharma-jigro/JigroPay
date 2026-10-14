@@ -1,4 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:jigrotech/core/constants/app_assets.dart';
+import 'package:jigrotech/features/bill_payments/presentation/widgets/loading_widgets.dart';
 import '../../../../core/errors/result.dart';
 import '../../../../core/services/payment_service.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -36,7 +38,16 @@ class RechargeCubit extends Cubit<RechargeState> {
 
   /// Loads operator details and plans for [mobileNumber].
   Future<void> loadOperatorAndPlans({required String mobileNumber}) async {
-    emit(const RechargeLoading('Fetching operator & plans...'));
+    emit(
+      const RechargeLoading(
+        CommonStatusScreen(
+          imagePath: AppAssets.loadingScreenWidget,
+          title: 'Almost there!',
+          description:
+              'We\'re retrieving the best recharge plans for your number.',
+        ),
+      ),
+    );
 
     final result = await _getOperatorAndPlansUseCase(
       mobileNumber: mobileNumber,

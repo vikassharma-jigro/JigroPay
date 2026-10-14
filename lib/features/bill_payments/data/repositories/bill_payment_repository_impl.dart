@@ -22,6 +22,7 @@ class BillPaymentRepositoryImpl implements BillPaymentRepository {
       final normalizedType = switch (serviceType.toLowerCase().trim()) {
         'municipal' => 'municipal_taxes',
         'water' => 'water_bill',
+        'loan' => 'loan_repayment',
         _ => serviceType,
       };
       final response = await _apiClient.get(

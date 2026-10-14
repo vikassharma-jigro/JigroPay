@@ -33,6 +33,12 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
   final PayBillUseCase _payBillUseCase;
   final PaymentService _paymentService;
 
+  List<BillerModel> _billers = [];
+  DthPlanFetched? _cachedDthPlans;
+
+  List<BillerModel> get billers => _billers;
+  bool get hasBillers => _billers.isNotEmpty;
+
   /// Loads list of operators/billers for [serviceType].
   Future<void> loadBillers({required String serviceType}) async {
     emit(const BillPaymentLoading('Loading operators...'));
@@ -40,6 +46,7 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
     final result = await _fetchBillersUseCase(serviceType: serviceType);
     switch (result) {
       case Success(:final data):
+        _billers = data;
         emit(BillersLoaded(billers: data, displayedBillers: data));
       case Error(:final failure):
         emit(BillPaymentError(failure.message));
@@ -48,7 +55,13 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
 
   /// Filters billers in search.
   void searchBillers(String query) {
-    if (state is! BillersLoaded) return;
+    if (state is! BillersLoaded) {
+      if (_billers.isNotEmpty) {
+        emit(BillersLoaded(billers: _billers, displayedBillers: _billers));
+      } else {
+        return;
+      }
+    }
     final current = state as BillersLoaded;
 
     if (query.trim().isEmpty) {
@@ -75,6 +88,7 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
     required String consumerNumber,
     Map<String, dynamic>? extraFields,
   }) async {
+    final previousState = state;
     emit(const BillPaymentLoading('Fetching bill details from operator...'));
 
     final result = await _fetchBillDetailsUseCase(
@@ -95,6 +109,18 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
         );
       case Error(:final failure):
         emit(BillPaymentError(failure.message));
+        final msg = failure.message.toLowerCase();
+        final isNoBill =
+            msg.contains('no bill due') ||
+            msg.contains('already paid') ||
+            msg.contains('payment received for the billing period');
+        if (!isNoBill) {
+          if (_billers.isNotEmpty && !isClosed) {
+            emit(BillersLoaded(billers: _billers, displayedBillers: _billers));
+          } else if (previousState is BillersLoaded && !isClosed) {
+            emit(previousState);
+          }
+        }
     }
   }
 
@@ -102,6 +128,7 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
     required BillerModel biller,
     required String consumerNumber,
   }) async {
+    final previousState = state;
     emit(const BillPaymentLoading('Fetching DTH plans...'));
 
     final result = await _getDthPlansUseCase(
@@ -116,19 +143,24 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
             : 'All Plans';
         final initialPlans = data.forCategory(initialCategory);
 
-        emit(
-          DthPlanFetched(
-            plans: data,
-            selectedBiller: biller,
-            consumerNumber: consumerNumber,
-            selectedCategory: initialCategory,
-            displayedPlans: initialPlans.isNotEmpty
-                ? initialPlans
-                : data.allPlans,
-          ),
+        final dthPlanState = DthPlanFetched(
+          plans: data,
+          selectedBiller: biller,
+          consumerNumber: consumerNumber,
+          selectedCategory: initialCategory,
+          displayedPlans: initialPlans.isNotEmpty
+              ? initialPlans
+              : data.allPlans,
         );
+        _cachedDthPlans = dthPlanState;
+        emit(dthPlanState);
       case Error(:final failure):
         emit(BillPaymentError(failure.message));
+        if (_billers.isNotEmpty && !isClosed) {
+          emit(BillersLoaded(billers: _billers, displayedBillers: _billers));
+        } else if (previousState is BillersLoaded && !isClosed) {
+          emit(previousState);
+        }
     }
   }
 
@@ -178,6 +210,7 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
   void selectPlan(RechargePlanModel plan) {
     if (state is! DthPlanFetched) return;
     final current = state as DthPlanFetched;
+    _cachedDthPlans = current;
 
     emit(
       BillFetched(
@@ -192,6 +225,23 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
         consumerNumber: current.consumerNumber,
       ),
     );
+  }
+
+  /// Navigates back from BillFetched to previous step (cached DTH plans or billers).
+  void backFromBillDetails() {
+    if (_cachedDthPlans != null) {
+      emit(_cachedDthPlans!);
+    } else if (_billers.isNotEmpty) {
+      emit(BillersLoaded(billers: _billers, displayedBillers: _billers));
+    }
+  }
+
+  /// Resets state back to the loaded billers list.
+  void resetToBillers() {
+    _cachedDthPlans = null;
+    if (_billers.isNotEmpty) {
+      emit(BillersLoaded(billers: _billers, displayedBillers: _billers));
+    }
   }
 
   /// Initiates payment for a fetched bill.
@@ -255,24 +305,43 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
                 );
               case Error(:final failure):
                 emit(BillPaymentError(failure.message));
-                if (previousState is BillersLoaded && !isClosed) {
+                if (_billers.isNotEmpty && !isClosed) {
+                  emit(
+                    BillersLoaded(
+                      billers: _billers,
+                      displayedBillers: _billers,
+                    ),
+                  );
+                } else if (previousState is BillersLoaded && !isClosed) {
                   emit(previousState);
                 }
             }
 
           case PaymentFailure(:final message):
             emit(BillPaymentError(message));
-            if (previousState is BillersLoaded && !isClosed) {
+            if (_billers.isNotEmpty && !isClosed) {
+              emit(
+                BillersLoaded(billers: _billers, displayedBillers: _billers),
+              );
+            } else if (previousState is BillersLoaded && !isClosed) {
               emit(previousState);
             }
 
           case PaymentDismissed():
-            emit(previousState);
+            if (_billers.isNotEmpty && !isClosed) {
+              emit(
+                BillersLoaded(billers: _billers, displayedBillers: _billers),
+              );
+            } else {
+              emit(previousState);
+            }
         }
 
       case Error(:final failure):
         emit(BillPaymentError(failure.message));
-        if (previousState is BillersLoaded && !isClosed) {
+        if (_billers.isNotEmpty && !isClosed) {
+          emit(BillersLoaded(billers: _billers, displayedBillers: _billers));
+        } else if (previousState is BillersLoaded && !isClosed) {
           emit(previousState);
         }
     }

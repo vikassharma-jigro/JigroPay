@@ -82,9 +82,11 @@ abstract final class AppRouter {
           final mobile = (extra['mobileNumber'] ?? extra['mobile'] ?? '')
               .toString();
           final contactName = extra['contactName']?.toString();
+          final operatorUrl = extra['operatorUrl']?.toString();
           return RechargePlanScreen(
             mobileNumber: mobile,
             contactName: contactName,
+            operatorUrl: operatorUrl,
           );
         },
       ),

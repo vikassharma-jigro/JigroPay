@@ -28,10 +28,12 @@ class RechargePlanScreen extends StatelessWidget {
     super.key,
     required this.mobileNumber,
     this.contactName,
+    this.operatorUrl,
   });
 
   final String mobileNumber;
   final String? contactName;
+  final String? operatorUrl;
 
   @override
   Widget build(BuildContext context) {
@@ -47,16 +49,22 @@ class RechargePlanScreen extends StatelessWidget {
       child: _RechargePlanView(
         mobileNumber: mobileNumber,
         contactName: contactName,
+        operatorUrl: operatorUrl,
       ),
     );
   }
 }
 
 class _RechargePlanView extends StatefulWidget {
-  const _RechargePlanView({required this.mobileNumber, this.contactName});
+  const _RechargePlanView({
+    required this.mobileNumber,
+    this.contactName,
+    this.operatorUrl,
+  });
 
   final String mobileNumber;
   final String? contactName;
+  final String? operatorUrl;
 
   @override
   State<_RechargePlanView> createState() => _RechargePlanViewState();
@@ -128,22 +136,7 @@ class _RechargePlanViewState extends State<_RechargePlanView>
 
   Widget _buildBody(BuildContext context, RechargeState state) {
     if (state is RechargeLoading) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator.adaptive(),
-            const SizedBox(height: 16),
-            Text(
-              state.message ?? 'Loading plans...',
-              style: const TextStyle(
-                fontFamily: AppTypography.outfitMedium,
-                color: AppColors.grey,
-              ),
-            ),
-          ],
-        ),
-      );
+      return state.loadingWidget ?? const CircularProgressIndicator.adaptive();
     }
 
     if (state is RechargeError) {
@@ -178,6 +171,7 @@ class _RechargePlanViewState extends State<_RechargePlanView>
             mobileNumber: widget.mobileNumber,
             operator: state.operator,
             contactName: widget.contactName,
+            operatorUrl: widget.operatorUrl,
           ),
 
           // 2. Search Field

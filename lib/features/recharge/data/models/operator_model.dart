@@ -33,8 +33,18 @@ class OperatorModel {
               '')
           .toString(),
       circle: _str(json['circle'] ?? json['circle_name']),
-      circleCode: _str(json['circle_code']),
-      imageUrl: _str(json['image'] ?? json['logo'] ?? json['icon'] ?? json['operator_image']),
+      imageUrl: _str(
+        json['image'] ??
+            json['imageUrl'] ??
+            json['image_url'] ??
+            json['logo'] ??
+            json['logo_url'] ??
+            json['icon'] ??
+            json['icon_url'] ??
+            json['operator_image'] ??
+            json['operator_icon'] ??
+            json['operator_logo'],
+      ),
       isActive: _bool(json['is_active'] ?? json['status']),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:jigrotech/core/mixins/debounce_mixin.dart';
 import 'package:jigrotech/core/mixins/scroll_pagination_mixin.dart';
 import 'package:jigrotech/core/mixins/ui_feedback_mixin.dart';
+import 'package:jigrotech/core/utils/date_formatter.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
@@ -67,6 +68,22 @@ class _HistoryViewState extends State<_HistoryView>
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  String _getDateHeader(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final txDate = DateTime(date.year, date.month, date.day);
+
+    if (txDate == today) {
+      return 'Today';
+    } else if (txDate == yesterday) {
+      return 'Yesterday';
+    } else {
+      // Shows formatted date like "12 Oct 2026" for older dates
+      return DateFormatter.toDisplayDate(date);
+    }
   }
 
   @override
@@ -241,8 +258,19 @@ class _HistoryViewState extends State<_HistoryView>
                             ),
                           );
                         }
+
                         final tx = list[index];
-                        return TransactionCardWidget(
+                        final isFirstItem = index == 0;
+                        final currentHeader = _getDateHeader(tx.createdAt);
+                        final prevHeader = isFirstItem
+                            ? null
+                            : _getDateHeader(list[index - 1].createdAt);
+
+                        // Show header if it's the first item or the date header changed
+                        final showHeader =
+                            isFirstItem || currentHeader != prevHeader;
+
+                        final card = TransactionCardWidget(
                           transaction: tx,
                           onTap: () {
                             Navigator.push(
@@ -255,6 +283,32 @@ class _HistoryViewState extends State<_HistoryView>
                             );
                           },
                         );
+
+                        if (showHeader) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: EdgeInsets.only(
+                                  top: isFirstItem ? 8 : 16,
+                                  bottom: 12,
+                                ),
+                                child: Text(
+                                  currentHeader,
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontFamily: AppTypography.outfitBold,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.black,
+                                  ),
+                                ),
+                              ),
+                              card,
+                            ],
+                          );
+                        }
+
+                        return card;
                       },
                     ),
                   );

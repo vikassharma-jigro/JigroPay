@@ -2,18 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jigrotech/core/constants/app_assets.dart';
 import 'package:jigrotech/core/constants/app_endpoints.dart';
 import 'package:jigrotech/core/mixins/safe_set_state_mixin.dart';
 import 'package:jigrotech/core/mixins/ui_feedback_mixin.dart';
+import 'package:jigrotech/core/utils/input_validators.dart';
+import 'package:jigrotech/features/bill_payments/presentation/widgets/loading_widgets.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
-import '../../../../core/utils/currency_formatter.dart';
-import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
+import '../../../../core/widgets/bill_details_widget.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
 import '../../../../core/widgets/loading_overlay.dart';
+import '../../../help_support/presentation/screens/help_support_screen.dart';
+import '../../data/models/bill_details_model.dart';
 import '../../data/models/biller_model.dart';
 import '../../data/repositories/bill_payment_repository_impl.dart';
 import '../../domain/usecases/fetch_bill_details_usecase.dart';
@@ -83,15 +87,54 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
   final TextEditingController _consumerNumberController =
       TextEditingController();
   final TextEditingController _mobileController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _dobController = TextEditingController();
 
   BillerModel? _selectedBiller;
+
+  bool get isPrepaid => widget.serviceType.toLowerCase().contains('prepaid');
+  bool get isPostpaid => widget.serviceType.toLowerCase().contains('postpaid');
+  bool get isElectricity =>
+      widget.serviceType.toLowerCase().contains('electricity');
+  bool get isDTH => widget.serviceType.toLowerCase().contains('dth');
+  bool get isWater => widget.serviceType.toLowerCase().contains('water');
+  bool get isLPG => widget.serviceType.toLowerCase().contains('lpg');
+  bool get isBroadband =>
+      widget.serviceType.toLowerCase().contains('broadband');
+  bool get isFastTag => widget.serviceType.toLowerCase().contains('fastag');
+  bool get isLoan => widget.serviceType.toLowerCase().contains('loan');
+  bool get isLIC => widget.serviceType.toLowerCase().contains('lic');
 
   @override
   void dispose() {
     _searchController.dispose();
     _consumerNumberController.dispose();
     _mobileController.dispose();
+    _emailController.dispose();
+    _dobController.dispose();
     super.dispose();
+  }
+
+  /// Select DOB
+  Future<void> _selectDateOfBirth(BuildContext context) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(now.year - 25, now.month, now.day),
+      firstDate: DateTime(1920),
+      lastDate: now,
+    );
+
+    if (picked != null) {
+      // Format as DD-MM-YYYY (or YYYY-MM-DD based on your API requirements)
+      final day = picked.day.toString().padLeft(2, '0');
+      final month = picked.month.toString().padLeft(2, '0');
+      final year = picked.year.toString();
+
+      safeSetState(() {
+        _dobController.text = '$day/$month/$year'; // e.g. 15-08-1995
+      });
+    }
   }
 
   @override
@@ -114,75 +157,209 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
           );
         } else if (state is BillPaymentError) {
           final message = state.message.toLowerCase();
-          final isPostpaid = widget.serviceType.toLowerCase() == 'postpaid';
+          final isNoBill =
+              message.contains('no bill due') ||
+              message.contains('already paid') ||
+              message.contains('payment received for the billing period');
 
-          if (isPostpaid && message.contains('prepaid')) {
-            showInfoToast(
-              'Numeber belongs to prepaid. Redirecting to Mobie Recharge...',
-            );
-            Future.delayed(const Duration(seconds: 2), () {
-              safeSetState(() => context.go('/mobile-recharge'));
-            });
+          if (!isNoBill) {
+            final isPostpaid = widget.serviceType.toLowerCase() == 'postpaid';
+
+            if (isPostpaid && message.contains('prepaid')) {
+              showInfoToast(
+                'Number belongs to prepaid. Redirecting to Mobie Recharge...',
+              );
+              Future.delayed(const Duration(seconds: 2), () {
+                safeSetState(() => context.go('/mobile-recharge'));
+              });
+            }
+            showErrorToast(state.message);
           }
-          showErrorToast(state.message);
         }
       },
       builder: (context, state) {
         final isProcessing = state is BillPaymentProcessing;
+        final canPop =
+            state is! BillFetched &&
+            state is! DthPlanFetched &&
+            _selectedBiller == null;
 
-        return LoadingOverlay(
-          isLoading: isProcessing,
-          message: state is BillPaymentProcessing ? state.message : null,
-          child: Scaffold(
-            backgroundColor: AppColors.white,
-            appBar: AppBar(
-              backgroundColor: AppColors.white,
-              elevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_ios, color: AppColors.black),
-                onPressed: () {
-                  if (state is BillFetched) {
-                    if (widget.serviceType.toLowerCase() == 'dth' &&
-                        _selectedBiller != null) {
-                      context.read<BillPaymentCubit>().fetchPlans(
-                        biller: _selectedBiller!,
-                        consumerNumber: _consumerNumberController.text.trim(),
-                      );
-                    } else {
-                      context.read<BillPaymentCubit>().loadBillers(
-                        serviceType: widget.serviceType,
-                      );
-                    }
-                  } else if (state is DthPlanFetched) {
-                    context.read<BillPaymentCubit>().loadBillers(
-                      serviceType: widget.serviceType,
-                    );
-                  } else if (_selectedBiller != null) {
-                    safeSetState(() => _selectedBiller = null);
-                  } else {
-                    context.pop();
-                  }
-                },
-              ),
-              title: Text(
-                widget.title,
-                style: const TextStyle(
-                  color: AppColors.black,
-                  fontSize: 18,
-                  fontFamily: AppTypography.outfitBold,
-                  fontWeight: FontWeight.w600,
+        return PopScope(
+          canPop: canPop,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            _handleBack(state);
+          },
+          child: LoadingOverlay(
+            isLoading: isProcessing,
+            message: state is BillPaymentProcessing ? state.message : null,
+            child: Scaffold(
+              backgroundColor: state is BillFetched
+                  ? const Color(0xFFF9FAFB)
+                  : AppColors.white,
+              appBar: AppBar(
+                backgroundColor: state is BillFetched
+                    ? const Color(0xFFF9FAFB)
+                    : AppColors.white,
+                elevation: 0,
+                leading: IconButton(
+                  icon: Icon(
+                    state is BillFetched
+                        ? Icons.arrow_back
+                        : Icons.arrow_back_ios,
+                    color: AppColors.black,
+                  ),
+                  onPressed: () => _handleBack(state),
                 ),
+                title: Text(
+                  state is BillFetched ? 'Bill Details' : widget.title,
+                  style: const TextStyle(
+                    color: AppColors.black,
+                    fontSize: 18,
+                    fontFamily: AppTypography.outfitBold,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                centerTitle: state is BillFetched,
+                actions: state is BillFetched
+                    ? [
+                        IconButton(
+                          icon: const Icon(
+                            Icons.help_outline,
+                            color: AppColors.black,
+                            size: 24,
+                          ),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const HelpSupportScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(width: 4),
+                      ]
+                    : null,
               ),
+              body: _buildBody(context, state),
             ),
-            body: _buildBody(context, state),
           ),
         );
       },
     );
   }
 
+  void _handleBack(BillPaymentState state) {
+    final cubit = context.read<BillPaymentCubit>();
+
+    if (state is BillFetched) {
+      cubit.backFromBillDetails();
+      return;
+    }
+
+    if (state is DthPlanFetched) {
+      cubit.resetToBillers();
+      return;
+    }
+
+    if (state is BillPaymentError) {
+      final msg = state.message.toLowerCase();
+      if (msg.contains('no bill due') ||
+          msg.contains('already paid') ||
+          msg.contains('payment received for the billing period')) {
+        safeSetState(() => _selectedBiller = null);
+        cubit.resetToBillers();
+        return;
+      }
+    }
+
+    if (_selectedBiller != null) {
+      safeSetState(() => _selectedBiller = null);
+      cubit.resetToBillers();
+      return;
+    }
+
+    context.pop();
+  }
+
   Widget _buildBody(BuildContext context, BillPaymentState state) {
     if (state is BillPaymentLoading) {
+      if (state.widget != null) {
+        return state.widget!;
+      }
+
+      final isFetchingBill =
+          _selectedBiller != null ||
+          state.message == 'Fetching bill details from operator...';
+
+      if (isFetchingBill) {
+        if (isElectricity) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.loadingElectricityWidget,
+            title: 'Fetching Your Latest\n Electricity Bill',
+            description:
+                'We\'re connecting to your electricity provider to retrieve your latest bill.',
+          );
+        } else if (isPostpaid || isPrepaid) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.loadingScreenWidget,
+            title: 'Almost there!',
+            description:
+                'We\'re retrieving your latest postpaid bill. This usually takes a few moments.',
+          );
+        } else if (isFastTag) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.fastagLoadingWidget,
+            title: 'Fetching FASTag Details',
+            description:
+                'Connecting to the bank network to fetch your FASTag balance and details.',
+          );
+        } else if (isBroadband) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.broadbandLoadingWidget,
+            title: 'Fetching Broadband Bill',
+            description:
+                'Connecting to your broadband provider to retrieve your latest bill.',
+          );
+        } else if (isWater) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.waterLoadingWidget,
+            title: 'Fetching Water Bill',
+            description:
+                'Connecting to your water authority to retrieve your latest bill.',
+          );
+        } else if (isLPG) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.lpgLoadingWidget,
+            title: 'Fetching Gas Details',
+            description:
+                'Connecting to your gas distributor to retrieve your booking details.',
+          );
+        } else if (isDTH) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.dthLoadingWidget,
+            title: 'Fetching DTH Plans',
+            description:
+                'Connecting to your DTH operator to retrieve available plans.',
+          );
+        } else if (isLoan) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.loanLoadingWidget,
+            title: 'Fetching Your Loan\n Repayment Details',
+            description:
+                'We\'re securely connecting to your loan provider to retrieve your latest repayment details.',
+          );
+        } else if (isLIC) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.loanLoadingWidget,
+            title: 'Fetching Your insurance\n Details',
+            description:
+                'We\'re securely connecting to your insurance provider to retrieve your latest details.',
+          );
+        }
+      }
+
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -209,28 +386,39 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
       return _buildDthPlansView(context, state);
     }
 
+    if (state is BillPaymentError) {
+      final msg = state.message.toLowerCase();
+      if (msg.contains('no bill due') ||
+          msg.contains('already paid') ||
+          msg.contains('payment received for the billing period')) {
+        final imagePath = isElectricity
+            ? AppAssets.successElectricityWidget
+            : AppAssets.successScreenWidget;
+
+        final defaultDesc = isElectricity
+            ? 'Payment received for the billing period. You have no pending electricity bill.'
+            : 'Payment received for the billing period - no bill due.';
+
+        return CommonStatusScreen(
+          imagePath: imagePath,
+          title: 'No Bill Due',
+          description: state.message.isNotEmpty ? state.message : defaultDesc,
+          primaryButtonText: 'Go Back',
+          onPrimaryPressed: () => _handleBack(state),
+          secondaryButtonText: 'Change Details',
+          onSecondaryPressed: () {
+            context.read<BillPaymentCubit>().resetToBillers();
+          },
+        );
+      }
+    }
+
     if (_selectedBiller != null) {
       return _buildConsumerInputForm(context, _selectedBiller!);
     }
 
     if (state is BillersLoaded) {
       return _buildBillersList(context, state);
-    }
-
-    if (state is BillPaymentError) {
-      return Center(
-        child: EmptyStateWidget(
-          icon: Icons.error_outline,
-          title: 'Unable to Load Biller',
-          subtitle: state.message,
-          actionLabel: 'Retry',
-          onAction: () {
-            context.read<BillPaymentCubit>().loadBillers(
-              serviceType: widget.serviceType,
-            );
-          },
-        ),
-      );
     }
 
     return const SizedBox.shrink();
@@ -413,27 +601,67 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.light,
+              color: AppColors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.grey.shade300),
             ),
             child: Row(
               children: [
-                const Icon(Icons.business, color: AppColors.primary, size: 24),
+                Image.network(
+                  biller.imageUrl != null
+                      ? "${AppEndpoints.getHost()}${biller.imageUrl!.trim()}"
+                      : "",
+                  width: 40,
+                  height: 40,
+                  errorBuilder: (_, __, ___) {
+                    return Center(
+                      child: Text(
+                        biller.opcode.substring(0, 2).toUpperCase(),
+                        style: const TextStyle(
+                          fontFamily: AppTypography.outfitBold,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.black,
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    biller.name,
-                    style: const TextStyle(
-                      fontFamily: AppTypography.outfitBold,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      color: AppColors.black,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        biller.name,
+                        style: const TextStyle(
+                          fontFamily: AppTypography.outfitMedium,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 16,
+                          color: AppColors.black,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        widget.serviceType == 'Mobile Postpaid'
+                            ? 'Mobile Postpaid'
+                            : widget.serviceType == 'DTH'
+                            ? 'DTH'
+                            : widget.serviceType,
+                        style: const TextStyle(
+                          fontFamily: AppTypography.outfitRegular,
+                          fontSize: 14,
+                          color: AppColors.grey,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 TextButton(
-                  onPressed: () => safeSetState(() => _selectedBiller = null),
+                  onPressed: () {
+                    safeSetState(() => _selectedBiller = null);
+                    context.read<BillPaymentCubit>().resetToBillers();
+                  },
                   child: const Text(
                     'Change',
                     style: TextStyle(color: AppColors.primary),
@@ -460,8 +688,50 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
             keyboardType: isCreditCard
                 ? TextInputType.number
                 : TextInputType.text,
-            inputFormatters: [FilteringTextInputFormatter.singleLineFormatter],
+            inputFormatters: [
+              FilteringTextInputFormatter.singleLineFormatter,
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Za-z]')),
+              LengthLimitingTextInputFormatter(20),
+            ],
           ),
+
+          if (isLIC) ...[
+            const SizedBox(height: 16),
+            const Text(
+              'Email Address',
+              style: TextStyle(
+                fontFamily: AppTypography.outfitBold,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: AppColors.black,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AppTextField(
+              controller: _emailController,
+              hint: 'Enter registered email address',
+              keyboardType: TextInputType.emailAddress,
+              prefixIcon: Icons.email_outlined,
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Date of Birth',
+              style: TextStyle(
+                fontFamily: AppTypography.outfitBold,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: AppColors.black,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AppTextField(
+              controller: _dobController,
+              hint: 'Select Date of Birth (DD-MM-YYYY)',
+              readOnly: true,
+              onTap: () => _selectDateOfBirth(context),
+              suffixIcon: Icons.calendar_today_outlined,
+            ),
+          ],
 
           if (isCreditCard) ...[
             const SizedBox(height: 16),
@@ -481,6 +751,7 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
               keyboardType: TextInputType.phone,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
+                FilteringTextInputFormatter.allow(RegExp(r'[6-9][0-9]{9}')),
                 LengthLimitingTextInputFormatter(10),
               ],
             ),
@@ -515,13 +786,43 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
                   return;
                 }
 
+                if (isLIC) {
+                  final email = _emailController.text.trim();
+                  final dob = _dobController.text.trim();
+                  if (email.isEmpty) {
+                    showErrorToast('Please enter your email address');
+                    return;
+                  }
+                  final emailError = InputValidators.email(email);
+                  if (emailError != null) {
+                    showErrorToast(emailError);
+                    return;
+                  }
+                  if (dob.isEmpty) {
+                    showErrorToast('Please select your Date of Birth');
+                    return;
+                  }
+                }
+                // Prepare extraFields payload
+                Map<String, dynamic>? extraFields;
+                if (isCreditCard) {
+                  extraFields = {'mobile': _mobileController.text.trim()};
+                } else if (isLIC) {
+                  extraFields = {
+                    'email': _emailController.text.trim(),
+                    'dob': _dobController.text.trim(),
+                    'value1': _emailController.text.trim(),
+                    'value2': _dobController.text.trim(),
+                  };
+                }
+
                 context.read<BillPaymentCubit>().fetchBill(
                   serviceType: widget.serviceType,
                   biller: biller,
                   consumerNumber: consumerNo,
                   extraFields: isCreditCard
                       ? {'mobile': _mobileController.text.trim()}
-                      : null,
+                      : extraFields,
                 );
               },
             ),
@@ -573,9 +874,8 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
               ),
               TextButton(
                 onPressed: () {
-                  context.read<BillPaymentCubit>().loadBillers(
-                    serviceType: widget.serviceType,
-                  );
+                  safeSetState(() => _selectedBiller = null);
+                  context.read<BillPaymentCubit>().resetToBillers();
                 },
                 child: const Text(
                   'Change',
@@ -659,145 +959,38 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
     );
   }
 
-  // ── Step 3: Bill details card & Proceed to Pay ──────────────────────────────
+  // ── Step 3: Dynamic Bill details & Proceed to Pay ────────────────────────────
 
   Widget _buildBillDetailsCard(BuildContext context, BillFetched state) {
-    final bill = state.billDetails;
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(20.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Bill Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.grey.shade200),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      state.selectedBiller.name,
-                      style: const TextStyle(
-                        fontFamily: AppTypography.outfitBold,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.black,
-                      ),
-                    ),
-                    const Icon(
-                      Icons.verified,
-                      color: AppColors.primary,
-                      size: 20,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Divider(height: 1),
-                const SizedBox(height: 16),
-
-                _buildDetailRow('Consumer Name', bill.consumerName),
-                const SizedBox(height: 10),
-                _buildDetailRow(
-                  widget.accountNumberLabel,
-                  bill.consumerNumber ?? state.consumerNumber,
-                ),
-                if (bill.billNumber != null) ...[
-                  const SizedBox(height: 10),
-                  _buildDetailRow('Bill Number', bill.billNumber!),
-                ],
-                if (bill.dueDate != null) ...[
-                  const SizedBox(height: 10),
-                  _buildDetailRow(
-                    'Due Date',
-                    DateFormatter.toDayMonthYear(bill.dueDate!),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                const Divider(height: 1),
-                const SizedBox(height: 16),
-
-                // Amount
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Amount Due',
-                      style: TextStyle(
-                        fontFamily: AppTypography.outfitBold,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.black,
-                      ),
-                    ),
-                    Text(
-                      CurrencyFormatter.toINR(bill.amount),
-                      style: const TextStyle(
-                        fontFamily: AppTypography.outfitBold,
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 32),
-          AppButton(
-            label: 'Pay ${CurrencyFormatter.toINR(bill.amount)}',
-            onPressed: () {
-              context.read<BillPaymentCubit>().payBill(
-                biller: state.selectedBiller,
-                billDetails: bill,
-                consumerNumber: state.consumerNumber,
-                serviceType: widget.serviceType,
-              );
-            },
-          ),
-        ],
-      ),
+    return DynamicBillDetailsWidget.fromBillDetails(
+      biller: state.selectedBiller,
+      billDetails: state.billDetails,
+      consumerNumber: state.consumerNumber,
+      serviceType: widget.serviceType,
+      onChange: () => _handleBack(state),
+      onViewPdf: () => _handleViewPdf(state.billDetails),
+      onProceedToPay: () {
+        context.read<BillPaymentCubit>().payBill(
+          biller: state.selectedBiller,
+          billDetails: state.billDetails,
+          consumerNumber: state.consumerNumber,
+          serviceType: widget.serviceType,
+        );
+      },
+      isProcessing: state is BillPaymentProcessing,
     );
   }
 
-  Widget _buildDetailRow(String label, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontFamily: AppTypography.outfitRegular,
-            fontSize: 13,
-            color: AppColors.grey,
-          ),
-        ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontFamily: AppTypography.outfitMedium,
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.black,
-          ),
-        ),
-      ],
-    );
+  void _handleViewPdf(BillDetailsModel bill) {
+    final pdfUrl =
+        bill.extra?['bill_pdf'] ??
+        bill.extra?['pdf_url'] ??
+        bill.extra?['invoice_url'] ??
+        bill.extra?['receipt_url'];
+    if (pdfUrl != null && pdfUrl.toString().trim().isNotEmpty) {
+      DynamicBillDetailsWidget.launchPdf(pdfUrl.toString().trim());
+    } else {
+      showInfoToast('Bill PDF is currently unavailable for this operator');
+    }
   }
 }

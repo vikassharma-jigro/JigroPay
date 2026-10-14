@@ -4,6 +4,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/bill_details_widget.dart';
 import '../../data/models/recharge_plan_model.dart';
 
 class PlanDetailsBottomSheet extends StatelessWidget {
@@ -165,12 +166,20 @@ class PlanDetailsBottomSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              child: AppButton(
-                label: 'Proceed to Pay ${CurrencyFormatter.toINR(plan.amount)}',
-                onPressed: () {
-                  Navigator.pop(context);
-                  onProceedToPay();
-                },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const PaymentSecurityBadge(),
+                  const SizedBox(height: 14),
+                  AppButton(
+                    label:
+                        'Proceed to Pay ${CurrencyFormatter.toINR(plan.amount)}',
+                    onPressed: () {
+                      Navigator.pop(context);
+                      onProceedToPay();
+                    },
+                  ),
+                ],
               ),
             ),
           ],
