@@ -167,7 +167,7 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
 
             if (isPostpaid && message.contains('prepaid')) {
               showInfoToast(
-                'Number belongs to prepaid. Redirecting to Mobie Recharge...',
+                'Number belongs to prepaid. Redirecting to Mobile Recharge...',
               );
               Future.delayed(const Duration(seconds: 2), () {
                 safeSetState(() => context.go('/mobile-recharge'));
@@ -685,14 +685,21 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
           AppTextField(
             controller: _consumerNumberController,
             hint: widget.accountNumberHint,
-            keyboardType: isCreditCard
-                ? TextInputType.number
-                : TextInputType.text,
-            inputFormatters: [
-              FilteringTextInputFormatter.singleLineFormatter,
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Za-z]')),
-              LengthLimitingTextInputFormatter(20),
-            ],
+            keyboardType: (isPostpaid || isPrepaid)
+                ? TextInputType.phone
+                : isCreditCard
+                    ? TextInputType.number
+                    : TextInputType.text,
+            inputFormatters: (isPostpaid || isPrepaid)
+                ? [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(10),
+                  ]
+                : [
+                    FilteringTextInputFormatter.singleLineFormatter,
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Za-z]')),
+                    LengthLimitingTextInputFormatter(20),
+                  ],
           ),
 
           if (isLIC) ...[
@@ -751,7 +758,6 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
               keyboardType: TextInputType.phone,
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
-                FilteringTextInputFormatter.allow(RegExp(r'[6-9][0-9]{9}')),
                 LengthLimitingTextInputFormatter(10),
               ],
             ),
@@ -784,6 +790,13 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
                 if (consumerNo.isEmpty) {
                   showErrorToast('Please enter ${widget.accountNumberLabel}');
                   return;
+                }
+
+                if (isPostpaid || isPrepaid) {
+                  if (!RegExp(r'^[6-9]\d{9}$').hasMatch(consumerNo)) {
+                    showErrorToast('Please enter valid mobile number');
+                    return;
+                  }
                 }
 
                 if (isLIC) {

@@ -5,7 +5,10 @@ import '../../data/models/user_model.dart';
 abstract interface class AuthRepository {
   /// Sends OTP to [phone].
   /// Returns the success message from the API.
-  Future<Result<String>> sendOtp({required String phone});
+  Future<Result<String>> sendOtp({
+    required String phone,
+    String? appSignatureID,
+  });
 
   /// Verifies [otp] for [phone] with [fcmToken].
   /// Saves secure tokens to storage on success and returns [UserModel].

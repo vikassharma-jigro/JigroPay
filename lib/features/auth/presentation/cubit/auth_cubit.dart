@@ -54,23 +54,51 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   /// Sends OTP to the provided [phone] number.
-  Future<void> sendOtp({required String phone, String? email}) async {
+  Future<void> sendOtp({
+    required String phone,
+    String? email,
+    String? appSignatureID,
+  }) async {
     emit(const AuthLoading());
-    final result = await _sendOtpUseCase(phone: phone);
+    final result = await _sendOtpUseCase(
+      phone: phone,
+      appSignatureID: appSignatureID,
+    );
     switch (result) {
       case Success(:final data):
-        emit(AuthOtpSent(phone: phone, message: data, email: email));
+        emit(
+          AuthOtpSent(
+            phone: phone,
+            message: data,
+            email: email,
+            appSignatureID: appSignatureID,
+          ),
+        );
       case Error(:final failure):
         emit(AuthError(failure.message));
     }
   }
 
   /// Resends OTP without navigating away.
-  Future<void> resendOtp({required String phone, String? email}) async {
-    final result = await _sendOtpUseCase(phone: phone);
+  Future<void> resendOtp({
+    required String phone,
+    String? email,
+    String? appSignatureID,
+  }) async {
+    final result = await _sendOtpUseCase(
+      phone: phone,
+      appSignatureID: appSignatureID,
+    );
     switch (result) {
       case Success(:final data):
-        emit(AuthOtpSent(phone: phone, message: data, email: email));
+        emit(
+          AuthOtpSent(
+            phone: phone,
+            message: data,
+            email: email,
+            appSignatureID: appSignatureID,
+          ),
+        );
       case Error(:final failure):
         emit(AuthError(failure.message));
     }

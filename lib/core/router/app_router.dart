@@ -51,7 +51,12 @@ abstract final class AppRouter {
           final extra = state.extra as Map<String, dynamic>? ?? {};
           final phone = (extra['phone'] ?? '').toString();
           final email = extra['email']?.toString();
-          return OtpScreen(phone: phone, email: email);
+          final appSignatureID = extra['appSignatureID']?.toString();
+          return OtpScreen(
+            phone: phone,
+            email: email,
+            appSignatureID: appSignatureID,
+          );
         },
       ),
       GoRoute(

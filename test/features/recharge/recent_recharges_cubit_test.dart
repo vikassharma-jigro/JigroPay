@@ -40,15 +40,13 @@ class _FakeRechargeRepository implements RechargeRepository {
     required String opcode,
     required String circle,
     bool isDth = false,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<Result<List<RechargePlanModel>>> fetchRoffers({
     required String mobileNumber,
     required String opcode,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<Result<OrderModel>> createOrder({
@@ -56,9 +54,9 @@ class _FakeRechargeRepository implements RechargeRepository {
     required String number,
     required double amount,
     String? type,
+    String? name,
     String? fetchId,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 
   @override
   Future<Result<PaymentVerifyModel>> verifyPayment({
@@ -66,8 +64,7 @@ class _FakeRechargeRepository implements RechargeRepository {
     required String razorpayOrderId,
     required String razorpaySignature,
     String? type,
-  }) =>
-      throw UnimplementedError();
+  }) => throw UnimplementedError();
 }
 
 void main() {

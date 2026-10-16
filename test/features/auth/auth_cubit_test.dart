@@ -18,7 +18,10 @@ class FakeAuthRepository implements AuthRepository {
   bool isUserAuth = false;
 
   @override
-  Future<Result<String>> sendOtp({required String phone}) async {
+  Future<Result<String>> sendOtp({
+    required String phone,
+    String? appSignatureID,
+  }) async {
     if (shouldSucceed) {
       return const Success('OTP Sent Successfully');
     }
@@ -114,11 +117,15 @@ void main() {
         const AuthOtpSent(
           phone: '9876543210',
           message: 'OTP Sent Successfully',
+          appSignatureID: 'fwbdHEnLDem',
         ),
       ];
 
       expectLater(authCubit.stream, emitsInOrder(expected));
-      await authCubit.sendOtp(phone: '9876543210');
+      await authCubit.sendOtp(
+        phone: '9876543210',
+        appSignatureID: 'fwbdHEnLDem',
+      );
     });
 
     test('emits [AuthLoading, AuthError] on failure', () async {

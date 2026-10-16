@@ -28,14 +28,16 @@ final class AuthOtpSent extends AuthState {
     required this.phone,
     required this.message,
     this.email,
+    this.appSignatureID,
   });
 
   final String phone;
   final String message;
   final String? email;
+  final String? appSignatureID;
 
   @override
-  List<Object?> get props => [phone, message, email];
+  List<Object?> get props => [phone, message, email, appSignatureID];
 }
 
 /// User is fully authenticated with an active session.

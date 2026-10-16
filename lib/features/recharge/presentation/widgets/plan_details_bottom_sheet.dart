@@ -82,14 +82,16 @@ class PlanDetailsBottomSheet extends StatelessWidget {
                       icon: Icons.calendar_today_outlined,
                     ),
                   ),
-                  const SizedBox(width: 16),
-                  // Expanded(
-                  //   child: _buildMetric(
-                  //     title: 'Data',
-                  //     value: plan.data ?? 'N/A',
-                  //     icon: Icons.data_usage_outlined,
-                  //   ),
-                  // ),
+                  if (plan.data != null && plan.data!.isNotEmpty) ...[
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _buildMetric(
+                        title: 'Data',
+                        value: plan.data!,
+                        icon: Icons.data_usage_outlined,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

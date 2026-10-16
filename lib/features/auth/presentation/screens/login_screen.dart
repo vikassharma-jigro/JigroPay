@@ -1,5 +1,4 @@
 import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jigrotech/core/mixins/ui_feedback_mixin.dart';
 import 'package:smart_auth/smart_auth.dart';
+import 'package:sms_autofill/sms_autofill.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -39,7 +39,7 @@ class _LoginScreenState extends State<LoginScreen> with UiFeedbackMixin {
   }
 
   Future<void> _requestPhoneNumberHint({bool force = false}) async {
-    if (kIsWeb || !Platform.isAndroid) return;
+    if (!Platform.isAndroid) return;
     if (_isRequestingPhoneNumber) return;
     if (!force && _phoneController.text.trim().isNotEmpty) return;
     if (!force && _hasDismissedHint && _phoneController.text.trim().isEmpty) {
@@ -48,7 +48,9 @@ class _LoginScreenState extends State<LoginScreen> with UiFeedbackMixin {
 
     _isRequestingPhoneNumber = true;
     try {
-      FocusScope.of(context).unfocus();
+      if (mounted) {
+        FocusScope.of(context).unfocus();
+      }
       final res = await SmartAuth.instance.requestPhoneNumberHint();
       if (res.hasData && res.data != null && res.data!.isNotEmpty) {
         final String raw = res.data!;
@@ -76,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> with UiFeedbackMixin {
     }
   }
 
-  void _onContinuePressed() {
+  void _onContinuePressed() async {
     hideKeyboard();
     final phone = _phoneController.text.trim();
     final error = InputValidators.mobile(phone);
@@ -86,7 +88,25 @@ class _LoginScreenState extends State<LoginScreen> with UiFeedbackMixin {
       return;
     }
 
-    context.read<AuthCubit>().sendOtp(phone: phone);
+    // Generate App Signature (Android only) to append in SMS template
+    String appSignatureID = '';
+    if (Platform.isAndroid) {
+      try {
+        appSignatureID = await SmsAutoFill().getAppSignature;
+        debugPrint("=== Android App Signature Hash ===");
+        debugPrint(appSignatureID);
+        debugPrint("===================================");
+      } catch (e) {
+        debugPrint('Failed to get App Signature: $e');
+      }
+    }
+
+    if (mounted) {
+      context.read<AuthCubit>().sendOtp(
+        phone: phone,
+        appSignatureID: appSignatureID,
+      );
+    }
   }
 
   @override
@@ -97,7 +117,11 @@ class _LoginScreenState extends State<LoginScreen> with UiFeedbackMixin {
           showSuccessToast(state.message);
           context.push(
             '/otp',
-            extra: {'phone': state.phone, 'email': state.email},
+            extra: {
+              'phone': state.phone,
+              'email': state.email,
+              'appSignatureID': state.appSignatureID,
+            },
           );
         } else if (state is AuthError) {
           showErrorToast(state.message);
@@ -179,7 +203,9 @@ class _LoginScreenState extends State<LoginScreen> with UiFeedbackMixin {
                       focusNode: _phoneFocusNode,
                       keyboardType: TextInputType.number,
                       hint: 'Enter 10-digit mobile number',
+                      autofillHints: const [AutofillHints.telephoneNumber],
                       onTap: _requestPhoneNumberHint,
+
                       onChanged: (val) {
                         if (val.isEmpty) {
                           _hasDismissedHint = false;

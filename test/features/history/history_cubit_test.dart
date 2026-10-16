@@ -66,8 +66,11 @@ void main() {
       cubit.stream,
       emitsInOrder([
         isA<HistoryLoading>(),
-        isA<HistoryLoaded>()
-            .having((s) => s.allTransactions.length, 'total count', 2),
+        isA<HistoryLoaded>().having(
+          (s) => s.allTransactions.length,
+          'total count',
+          2,
+        ),
       ]),
     );
 
@@ -77,13 +80,13 @@ void main() {
   test('filterByStatus filters correctly by success/failed', () async {
     await cubit.loadHistory();
 
-    cubit.filterByStatus('Success');
+    cubit.filterByCategory('Success');
     expect(cubit.state, isA<HistoryLoaded>());
     var state = cubit.state as HistoryLoaded;
     expect(state.displayedTransactions.length, 1);
     expect(state.displayedTransactions.first.operator, 'Airtel');
 
-    cubit.filterByStatus('Failed');
+    cubit.filterByCategory('Failed');
     state = cubit.state as HistoryLoaded;
     expect(state.displayedTransactions.length, 1);
     expect(state.displayedTransactions.first.operator, 'Jio');

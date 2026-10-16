@@ -9,6 +9,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jigrotech/core/mixins/ui_feedback_mixin.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
+import 'package:sms_autofill/sms_autofill.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_colors.dart';
@@ -19,27 +20,46 @@ import '../cubit/auth_cubit.dart';
 import '../cubit/auth_state.dart';
 
 class OtpScreen extends StatefulWidget {
-  const OtpScreen({super.key, required this.phone, this.email});
+  const OtpScreen({
+    super.key,
+    required this.phone,
+    this.email,
+    this.appSignatureID,
+  });
 
   final String phone;
   final String? email;
+  final String? appSignatureID;
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
 }
 
-class _OtpScreenState extends State<OtpScreen> with UiFeedbackMixin {
+class _OtpScreenState extends State<OtpScreen>
+    with UiFeedbackMixin, CodeAutoFill {
   final TextEditingController _otpController = TextEditingController();
   Timer? _timer;
   final int _timerMaxSeconds = 60;
   int _currentSeconds = 0;
   String _fcmToken = '';
+  String otpCode = '';
 
   @override
   void initState() {
     super.initState();
     _startTimeout();
     _initFcmToken();
+    listenForCode();
+  }
+
+  @override
+  void codeUpdated() {
+    final cleanCode = (code ?? '').replaceAll(RegExp(r'\D'), '');
+    if (cleanCode.length == 6) {
+      _otpController.text = cleanCode;
+      otpCode = cleanCode;
+      _onVerifyPressed();
+    }
   }
 
   Future<void> _initFcmToken() async {
@@ -75,6 +95,8 @@ class _OtpScreenState extends State<OtpScreen> with UiFeedbackMixin {
   void dispose() {
     _timer?.cancel();
     _otpController.dispose();
+    cancel();
+    unregisterListener();
     super.dispose();
   }
 
@@ -201,43 +223,58 @@ class _OtpScreenState extends State<OtpScreen> with UiFeedbackMixin {
                   const SizedBox(height: 30),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: PinCodeTextField(
-                      appContext: context,
-                      length: 6,
-                      controller: _otpController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      textStyle: const TextStyle(
-                        color: AppColors.black,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
+                    child: AutofillGroup(
+                      child: PinCodeTextField(
+                        appContext: context,
+                        length: 6,
+                        controller: _otpController,
+                        keyboardType: TextInputType.number,
+                        enablePinAutofill: true,
+                        autoFocus: true,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        textStyle: const TextStyle(
+                          color: AppColors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
+                        ),
+                        cursorColor: AppColors.primary,
+                        animationType: AnimationType.fade,
+                        pinTheme: PinTheme(
+                          shape: PinCodeFieldShape.box,
+                          borderRadius: BorderRadius.circular(10),
+                          fieldWidth:
+                              (MediaQuery.of(context).size.width / 6) - 16,
+                          fieldHeight: 52,
+                          activeFillColor: AppColors.white,
+                          inactiveFillColor: AppColors.white,
+                          selectedFillColor: AppColors.white,
+                          activeColor: AppColors.secondary,
+                          inactiveColor: Colors.grey.shade300,
+                          selectedColor: AppColors.primary,
+                          borderWidth: 1.5,
+                        ),
+                        enableActiveFill: true,
+                        onChanged: (code) {
+                          setState(() {
+                            otpCode = code;
+                          });
+                        },
+                        onCompleted: (code) {
+                          setState(() {
+                            otpCode = code;
+                          });
+                          _onVerifyPressed();
+                        },
                       ),
-                      cursorColor: AppColors.primary,
-                      animationType: AnimationType.fade,
-                      pinTheme: PinTheme(
-                        shape: PinCodeFieldShape.box,
-                        borderRadius: BorderRadius.circular(10),
-                        fieldWidth:
-                            (MediaQuery.of(context).size.width / 6) - 16,
-                        fieldHeight: 52,
-                        activeFillColor: AppColors.white,
-                        inactiveFillColor: AppColors.white,
-                        selectedFillColor: AppColors.white,
-                        activeColor: AppColors.secondary,
-                        inactiveColor: Colors.grey.shade300,
-                        selectedColor: AppColors.primary,
-                        borderWidth: 1.5,
-                      ),
-                      enableActiveFill: true,
-                      onChanged: (_) {},
-                      onCompleted: (_) => _onVerifyPressed(),
                     ),
                   ),
                   const SizedBox(height: 30),
                   AppButton(
                     label: 'Verify & Continue',
                     isLoading: isLoading,
-                    onPressed: isLoading ? null : _onVerifyPressed,
+                    onPressed: otpCode.length == 6 ? _onVerifyPressed : null,
                   ),
                   const SizedBox(height: 20),
                   if (_currentSeconds >= _timerMaxSeconds)
@@ -257,9 +294,11 @@ class _OtpScreenState extends State<OtpScreen> with UiFeedbackMixin {
                               text: 'Resend Code',
                               recognizer: TapGestureRecognizer()
                                 ..onTap = () {
+                                  listenForCode();
                                   context.read<AuthCubit>().resendOtp(
                                     phone: widget.phone,
                                     email: widget.email,
+                                    appSignatureID: widget.appSignatureID,
                                   );
                                 },
                               style: const TextStyle(

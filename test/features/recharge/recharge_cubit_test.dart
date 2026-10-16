@@ -67,6 +67,7 @@ class FakeRechargeRepository implements RechargeRepository {
     required double amount,
     String? type,
     String? fetchId,
+    String? name,
   }) async {
     return const Success(OrderModel(
       orderId: 'ord_1',

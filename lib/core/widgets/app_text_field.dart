@@ -51,6 +51,7 @@ class AppTextField extends StatefulWidget {
     this.autofocus = false,
     this.textStyle,
     this.contentPadding,
+    this.autofillHints,
   });
 
   final TextEditingController? controller;
@@ -82,6 +83,7 @@ class AppTextField extends StatefulWidget {
   final bool autofocus;
   final TextStyle? textStyle;
   final EdgeInsetsGeometry? contentPadding;
+  final Iterable<String>? autofillHints;
 
   @override
   State<AppTextField> createState() => _AppTextFieldState();
@@ -120,6 +122,7 @@ class _AppTextFieldState extends State<AppTextField> {
       validator: widget.validator,
       onChanged: widget.onChanged,
       onFieldSubmitted: widget.onSubmitted,
+      autofillHints: widget.autofillHints,
       onTap: widget.onTap,
       obscureText: widget.isPassword && _obscure,
       readOnly: widget.readOnly,
@@ -137,15 +140,17 @@ class _AppTextFieldState extends State<AppTextField> {
         labelStyle: AppTypography.inputLabel,
         hintStyle: AppTypography.inputHint,
         errorStyle: AppTypography.inputError,
-        contentPadding: widget.contentPadding ??
+        contentPadding:
+            widget.contentPadding ??
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         filled: widget.filled,
-        fillColor: widget.fillColor ??
-            (widget.filled ? AppColors.lightWhite1 : null),
+        fillColor:
+            widget.fillColor ?? (widget.filled ? AppColors.lightWhite1 : null),
         counterText: '',
 
         // Prefix
-        prefixIcon: widget.prefixWidget ??
+        prefixIcon:
+            widget.prefixWidget ??
             (widget.prefixIcon != null
                 ? Icon(widget.prefixIcon, size: 20, color: AppColors.grey)
                 : null),
@@ -163,9 +168,9 @@ class _AppTextFieldState extends State<AppTextField> {
                 onPressed: () => setState(() => _obscure = !_obscure),
               )
             : widget.suffixWidget ??
-                (widget.suffixIcon != null
-                    ? Icon(widget.suffixIcon, size: 20, color: AppColors.grey)
-                    : null),
+                  (widget.suffixIcon != null
+                      ? Icon(widget.suffixIcon, size: 20, color: AppColors.grey)
+                      : null),
 
         // Borders
         enabledBorder: border,
@@ -173,8 +178,7 @@ class _AppTextFieldState extends State<AppTextField> {
         errorBorder: errorBorder,
         focusedErrorBorder: errorBorder,
         disabledBorder: border.copyWith(
-          borderSide:
-              const BorderSide(color: AppColors.lightGrey, width: 0.8),
+          borderSide: const BorderSide(color: AppColors.lightGrey, width: 0.8),
         ),
       ),
     );

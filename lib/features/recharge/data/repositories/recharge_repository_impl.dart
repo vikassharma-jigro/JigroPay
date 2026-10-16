@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../../../../core/constants/app_endpoints.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
@@ -27,8 +28,12 @@ class RechargeRepositoryImpl implements RechargeRepository {
       _apiClient.throwIfError(response);
 
       final data = response.data;
+      debugPrint('⚡ [fetchOperator] raw response: $data');
       if (data is Map<String, dynamic>) {
         final operator = OperatorModel.fromApiResponse(data);
+        debugPrint(
+          '⚡ [fetchOperator] parsed operator: opcode=${operator.opcode}, name=${operator.name}, imageUrl=${operator.imageUrl}',
+        );
         return Success(operator);
       }
       return const Error(ServerFailure('Failed to parse operator details'));
@@ -89,12 +94,28 @@ class RechargeRepositoryImpl implements RechargeRepository {
 
       final data = response.data;
       if (data is Map<String, dynamic>) {
+        final rawList = data['data'] ?? data['records'] ?? data['plans'];
+        if (rawList is List) {
+          final plans = rawList
+              .whereType<Map<String, dynamic>>()
+              .map((item) {
+                final map = Map<String, dynamic>.from(item);
+                map.putIfAbsent('category', () => 'Special Offers');
+                return RechargePlanModel.fromJson(map);
+              })
+              .toList();
+          return Success(plans);
+        }
         final plans = CategorisedPlans.fromApiResponse(data).allPlans;
         return Success(plans);
       } else if (data is List) {
         final plans = data
             .whereType<Map<String, dynamic>>()
-            .map(RechargePlanModel.fromJson)
+            .map((item) {
+              final map = Map<String, dynamic>.from(item);
+              map.putIfAbsent('category', () => 'Special Offers');
+              return RechargePlanModel.fromJson(map);
+            })
             .toList();
         return Success(plans);
       }

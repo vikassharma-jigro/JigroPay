@@ -88,7 +88,6 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
     required String consumerNumber,
     Map<String, dynamic>? extraFields,
   }) async {
-    final previousState = state;
     emit(const BillPaymentLoading('Fetching bill details from operator...'));
 
     final result = await _fetchBillDetailsUseCase(
@@ -109,18 +108,6 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
         );
       case Error(:final failure):
         emit(BillPaymentError(failure.message));
-        final msg = failure.message.toLowerCase();
-        final isNoBill =
-            msg.contains('no bill due') ||
-            msg.contains('already paid') ||
-            msg.contains('payment received for the billing period');
-        if (!isNoBill) {
-          if (_billers.isNotEmpty && !isClosed) {
-            emit(BillersLoaded(billers: _billers, displayedBillers: _billers));
-          } else if (previousState is BillersLoaded && !isClosed) {
-            emit(previousState);
-          }
-        }
     }
   }
 

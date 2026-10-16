@@ -18,11 +18,14 @@ class AuthRepositoryImpl implements AuthRepository {
 
   //. Send OTP
   @override
-  Future<Result<String>> sendOtp({required String phone}) async {
+  Future<Result<String>> sendOtp({
+    required String phone,
+    String? appSignatureID,
+  }) async {
     try {
       final response = await _apiClient.post(
         AppEndpoints.sendOtp,
-        data: {'phone': phone},
+        data: {'phone': phone, 'app_signature_id': appSignatureID},
       );
 
       final data = response.data;

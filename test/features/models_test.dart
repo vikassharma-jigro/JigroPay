@@ -119,6 +119,22 @@ void main() {
       expect(plan.category, 'Popular');
     });
 
+    test('parses R-Offer json with extracted validity, data, and description', () {
+      final json = {
+        'amount': '279',
+        'offer':
+            'JHS,Netflix Basic,Zee5 Premium, Xstream Play Premium,1M,30GB at Rs279, 279=JHS, Netflix, Zee5 aur Xstream, 30GB, 1M',
+      };
+
+      final plan = RechargePlanModel.fromJson(json);
+      expect(plan.amount, 279.0);
+      expect(plan.description, contains('Netflix Basic'));
+      expect(plan.validity, '1 Month');
+      expect(plan.data, '30GB');
+      expect(plan.tag, 'Netflix Included');
+      expect(plan.category, 'Special Offers');
+    });
+
     test('CategorisedPlans handles map and list shapes', () {
       final mapResponse = {
         'data': {

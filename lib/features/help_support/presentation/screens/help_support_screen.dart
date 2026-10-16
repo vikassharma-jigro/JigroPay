@@ -274,6 +274,8 @@ class _HelpSupportViewState extends State<_HelpSupportView>
               return ExpansionTile(
                 shape: const Border(),
                 collapsedShape: const Border(),
+                expandedAlignment: Alignment.topLeft,
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
                 title: Text(
                   faq.question,
                   style: const TextStyle(
