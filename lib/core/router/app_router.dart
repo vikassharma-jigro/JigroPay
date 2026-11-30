@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jigrotech/core/middleware/app_route_observer.dart';
 import 'package:jigrotech/features/profile/presentation/screens/profile_screen.dart';
 
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -23,6 +24,7 @@ abstract final class AppRouter {
   static final GoRouter router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/',
+    observers: <NavigatorObserver>[AppRouteObserver()],
     routes: [
       GoRoute(
         path: '/',

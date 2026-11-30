@@ -43,7 +43,7 @@ class _MobileRechargeNumberView extends StatefulWidget {
 }
 
 class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
-    with SafeSetStateMixin {
+    with SafeSetStateMixin, WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   List<Contact> _contacts = [];
   List<Contact> _filteredContacts = [];
@@ -54,29 +54,86 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
   @override
   void initState() {
     super.initState();
-    _fetchContacts();
+    WidgetsBinding.instance.addObserver(this);
+    _checkPermissionAndLoad();
     _searchController.addListener(_filterContacts);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchController.removeListener(_filterContacts);
     _searchController.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchContacts() async {
-    final status = await Permission.contacts.request();
-    if (!status.isGranted) {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _permissionDenied) {
+      _checkPermissionAndLoad();
+    }
+  }
+
+  Future<void> _checkPermissionAndLoad() async {
+    final status = await Permission.contacts.status;
+    if (status.isGranted || status.isLimited) {
+      await _loadContacts();
+    } else {
       if (mounted) {
         safeSetState(() {
           _permissionDenied = true;
           _isLoadingContacts = false;
         });
       }
+    }
+  }
+
+  Future<void> _requestContactPermission() async {
+    final status = await Permission.contacts.status;
+    if (status.isPermanentlyDenied) {
+      await openAppSettings();
       return;
     }
 
+    final reqStatus = await Permission.contacts.request();
+    if (reqStatus.isGranted || reqStatus.isLimited) {
+      if (mounted) {
+        safeSetState(() {
+          _isLoadingContacts = true;
+        });
+      }
+      await _loadContacts();
+      return;
+    }
+
+    if (!reqStatus.isPermanentlyDenied) {
+      final nativeGranted =
+          await FlutterContacts.requestPermission(readonly: true);
+      if (nativeGranted) {
+        if (mounted) {
+          safeSetState(() {
+            _isLoadingContacts = true;
+          });
+        }
+        await _loadContacts();
+        return;
+      }
+    }
+
+    final newStatus = await Permission.contacts.status;
+    if (newStatus.isPermanentlyDenied) {
+      await openAppSettings();
+    } else {
+      if (mounted) {
+        safeSetState(() {
+          _permissionDenied = true;
+          _isLoadingContacts = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadContacts() async {
     try {
       final contacts = await FlutterContacts.getContacts(
         withProperties: true,
@@ -86,6 +143,7 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
         safeSetState(() {
           _contacts = contacts;
           _filteredContacts = contacts;
+          _permissionDenied = false;
           _isLoadingContacts = false;
         });
       }
@@ -514,7 +572,7 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
             ),
             const SizedBox(height: 50),
             AppButton(
-              onPressed: () => openAppSettings(),
+              onPressed: _requestContactPermission,
               label: 'Allow Contact Access',
               width: MediaQuery.sizeOf(context).width * .9,
             ),
