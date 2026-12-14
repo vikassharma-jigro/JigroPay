@@ -44,6 +44,8 @@ class BillPaymentCubit extends Cubit<BillPaymentState> {
     emit(const BillPaymentLoading('Loading operators...'));
 
     final result = await _fetchBillersUseCase(serviceType: serviceType);
+    if (isClosed) return;
+
     switch (result) {
       case Success(:final data):
         _billers = data;

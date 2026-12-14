@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 import 'package:screen_protector/screen_protector.dart';
 
 import 'app.dart';
+import 'core/cache/hive_cache_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/storage_service.dart';
 import 'firebase_options.dart';
@@ -29,6 +31,15 @@ Future<void> main() async {
     FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
     return true; // Prevents app crash in some cases; keep if you want custom handling
   };
+
+  //. Initialize Hive
+  try {
+    await Hive.initFlutter();
+    await HiveCacheService.instance.initialize();
+  } catch (e, stackTrace) {
+    debugPrint('Hive initialization failed: $e');
+    FirebaseCrashlytics.instance.recordError(e, stackTrace);
+  }
 
   // Initialize secure storage service
   await StorageService.init();
