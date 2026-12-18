@@ -99,6 +99,7 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
   bool get isDTH => widget.serviceType.toLowerCase().contains('dth');
   bool get isWater => widget.serviceType.toLowerCase().contains('water');
   bool get isLPG => widget.serviceType.toLowerCase().contains('lpg');
+  bool get isGas => widget.serviceType.toLowerCase().contains('gas');
   bool get isBroadband =>
       widget.serviceType.toLowerCase().contains('broadband');
   bool get isFastTag => widget.serviceType.toLowerCase().contains('fastag');
@@ -332,6 +333,13 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
         } else if (isLPG) {
           return const CommonStatusScreen(
             imagePath: AppAssets.lpgLoadingWidget,
+            title: 'Fetching LPG Details',
+            description:
+                'Connecting to your LPG distributor to retrieve your booking details.',
+          );
+        } else if (isGas) {
+          return const CommonStatusScreen(
+            imagePath: AppAssets.lpgLoadingWidget,
             title: 'Fetching Gas Details',
             description:
                 'Connecting to your gas distributor to retrieve your booking details.',
@@ -360,22 +368,7 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
         }
       }
 
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator.adaptive(),
-            const SizedBox(height: 16),
-            Text(
-              state.message ?? 'Loading...',
-              style: const TextStyle(
-                fontFamily: AppTypography.outfitMedium,
-                color: AppColors.grey,
-              ),
-            ),
-          ],
-        ),
-      );
+      return ListShimmerLoader(message: state.message ?? 'Loading...');
     }
 
     if (state is BillFetched) {
@@ -688,8 +681,8 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
             keyboardType: (isPostpaid || isPrepaid)
                 ? TextInputType.phone
                 : isCreditCard
-                    ? TextInputType.number
-                    : TextInputType.text,
+                ? TextInputType.number
+                : TextInputType.text,
             inputFormatters: (isPostpaid || isPrepaid)
                 ? [
                     FilteringTextInputFormatter.digitsOnly,
@@ -697,10 +690,31 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
                   ]
                 : [
                     FilteringTextInputFormatter.singleLineFormatter,
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9A-Za-z]')),
                     LengthLimitingTextInputFormatter(20),
                   ],
           ),
+          if (isGas || isLPG) ...[
+            const SizedBox(height: 16),
+            const Text(
+              'Mobile Number',
+              style: TextStyle(
+                fontFamily: AppTypography.outfitBold,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                color: AppColors.black,
+              ),
+            ),
+            const SizedBox(height: 8),
+            AppTextField(
+              controller: _mobileController,
+              hint: 'Enter 10-digit mobile number',
+              keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
+            ),
+          ],
 
           if (isLIC) ...[
             const SizedBox(height: 16),
@@ -799,6 +813,17 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
                   }
                 }
 
+                if (isGas || isLPG) {
+                  final mobileError = InputValidators.mobile(
+                    _mobileController.text,
+                  );
+
+                  if (mobileError != null) {
+                    showErrorToast(mobileError);
+                    return;
+                  }
+                }
+
                 if (isLIC) {
                   final email = _emailController.text.trim();
                   final dob = _dobController.text.trim();
@@ -818,7 +843,7 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
                 }
                 // Prepare extraFields payload
                 Map<String, dynamic>? extraFields;
-                if (isCreditCard) {
+                if (isCreditCard || isGas || isLPG) {
                   extraFields = {'mobile': _mobileController.text.trim()};
                 } else if (isLIC) {
                   extraFields = {
@@ -833,9 +858,7 @@ class _GenericBillPaymentViewState extends State<_GenericBillPaymentView>
                   serviceType: widget.serviceType,
                   biller: biller,
                   consumerNumber: consumerNo,
-                  extraFields: isCreditCard
-                      ? {'mobile': _mobileController.text.trim()}
-                      : extraFields,
+                  extraFields: extraFields,
                 );
               },
             ),

@@ -250,3 +250,119 @@ class ErrorStateWidget extends StatelessWidget {
     );
   }
 }
+
+/// Animated shimmer skeleton list loader for list-based screens.
+class ListShimmerLoader extends StatefulWidget {
+  const ListShimmerLoader({
+    super.key,
+    this.message = 'Loading...',
+    this.itemCount = 8,
+  });
+
+  final String message;
+  final int itemCount;
+
+  @override
+  State<ListShimmerLoader> createState() => _ListShimmerLoaderState();
+}
+
+class _ListShimmerLoaderState extends State<ListShimmerLoader>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final shimmerColor = Color.lerp(
+          AppColors.lightGrey,
+          AppColors.lightWhite1,
+          (0.5 - (_controller.value - 0.5).abs()) * 2,
+        )!;
+
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator.adaptive(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.primary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    widget.message,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontFamily: AppTypography.outfitMedium,
+                      color: AppColors.grey,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: widget.itemCount,
+                itemBuilder: (context, index) {
+                  return ListTile(
+                    leading: CircleAvatar(backgroundColor: shimmerColor),
+                    title: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        height: 14,
+                        width: index.isEven ? 150 : 120,
+                        decoration: BoxDecoration(
+                          color: shimmerColor,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                    ),
+                    subtitle: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Container(
+                          height: 11,
+                          width: 100,
+                          decoration: BoxDecoration(
+                            color: shimmerColor,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

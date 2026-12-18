@@ -113,7 +113,7 @@ class ServiceCategoriesWidget extends StatelessWidget {
         ),
       ),
       ServiceItem(
-        title: 'LPG Gas\nBooking',
+        title: 'Gas\nBooking',
         iconPath: AppAssets.lpgGas,
         iconHeight: 32,
         onTap: () => context.push(
@@ -629,7 +629,7 @@ class ServiceCategoriesWidget extends StatelessWidget {
                           },
                         ),
                         ServiceItem(
-                          title: 'LPG Gas\nBooking',
+                          title: 'Gas \nBooking',
                           iconPath: AppAssets.lpgGas,
                           iconHeight: 38,
                           onTap: () {
@@ -638,13 +638,28 @@ class ServiceCategoriesWidget extends StatelessWidget {
                               '/bill-payment',
                               extra: {
                                 'serviceType': 'gas',
-                                'title': 'LPG Gas Booking',
+                                'title': 'Gas Booking',
                                 'accountNumberLabel': 'Customer / BP Number',
                                 'accountNumberHint':
                                     'Enter customer ID / BP number',
                               },
                             );
                           },
+                        ),
+                        ServiceItem(
+                          title: 'LPG \nBooking',
+                          iconPath: AppAssets.lpgGas,
+                          iconHeight: 32,
+                          onTap: () => context.push(
+                            '/bill-payment',
+                            extra: {
+                              'serviceType': 'lpg',
+                              'title': 'LPG Booking',
+                              'accountNumberLabel': 'Customer / BP Number',
+                              'accountNumberHint':
+                                  'Enter customer ID / BP number',
+                            },
+                          ),
                         ),
                         ServiceItem(
                           title: 'Broadband\nInternet',

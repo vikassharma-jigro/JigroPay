@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -226,6 +227,13 @@ class _LoginScreenState extends State<LoginScreen> with UiFeedbackMixin {
                       ],
                     ),
                     const SizedBox(height: 16),
+
+                    // ElevatedButton(
+                    //   onPressed: () {
+                    //     FirebaseCrashlytics.instance.crash();
+                    //   },
+                    //   child: const Text('Test Crashlytics'),
+                    // ),
                     AppButton(
                       label: 'Continue',
                       isLoading: isLoading,

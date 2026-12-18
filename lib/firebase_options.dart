@@ -56,7 +56,6 @@ class DefaultFirebaseOptions {
     projectId: 'jigropay-c34c3',
     storageBucket: 'jigropay-c34c3.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyDu_heyoTJUxo-GlFUBIAZ1OtZh37sUS0I',
     appId: '1:93696615933:ios:65ed4c4ca77b660b6fa594',

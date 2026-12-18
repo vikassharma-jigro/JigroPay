@@ -496,8 +496,9 @@ String? _extractTag(String? text) {
   if (lower.contains('netflix')) return 'Netflix Included';
   if (lower.contains('prime video')) return 'Prime Video';
   if (lower.contains('apple music')) return 'Apple Music';
-  if (lower.contains('hotstar') || lower.contains('jhs'))
+  if (lower.contains('hotstar') || lower.contains('jhs')) {
     return 'Hotstar Bundle';
+  }
   if (lower.contains('5g')) return 'Unlimited 5G';
   if (lower.contains('zee5') || lower.contains('xstream')) return 'OTT Bundle';
   return 'Exclusive Offer';

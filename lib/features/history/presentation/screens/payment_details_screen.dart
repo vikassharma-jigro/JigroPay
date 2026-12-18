@@ -248,74 +248,74 @@ class _PaymentDetailsScreenState extends State<PaymentDetailsScreen>
   }
 
   /// Segmented control at the top to easily preview the 3 design variations.
-  Widget _buildStatePreviewSelector() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        children: [
-          _buildPreviewTab(
-            label: "Successful",
-            status: ReceiptStatus.success,
-            activeColor: const Color(0xFF16A34A),
-            activeBg: const Color(0xFFDCFCE7),
-          ),
-          _buildPreviewTab(
-            label: "Failed",
-            status: ReceiptStatus.failed,
-            activeColor: const Color(0xFFDC2626),
-            activeBg: const Color(0xFFFEE2E2),
-          ),
-          _buildPreviewTab(
-            label: "Pending",
-            status: ReceiptStatus.pending,
-            activeColor: const Color(0xFFD97706),
-            activeBg: const Color(0xFFFEF3C7),
-          ),
-        ],
-      ),
-    );
-  }
+  // Widget _buildStatePreviewSelector() {
+  //   return Container(
+  //     margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+  //     padding: const EdgeInsets.all(4),
+  //     decoration: BoxDecoration(
+  //       color: Colors.white,
+  //       borderRadius: BorderRadius.circular(12),
+  //       border: Border.all(color: const Color(0xFFE2E8F0)),
+  //     ),
+  //     child: Row(
+  //       children: [
+  //         _buildPreviewTab(
+  //           label: "Successful",
+  //           status: ReceiptStatus.success,
+  //           activeColor: const Color(0xFF16A34A),
+  //           activeBg: const Color(0xFFDCFCE7),
+  //         ),
+  //         _buildPreviewTab(
+  //           label: "Failed",
+  //           status: ReceiptStatus.failed,
+  //           activeColor: const Color(0xFFDC2626),
+  //           activeBg: const Color(0xFFFEE2E2),
+  //         ),
+  //         _buildPreviewTab(
+  //           label: "Pending",
+  //           status: ReceiptStatus.pending,
+  //           activeColor: const Color(0xFFD97706),
+  //           activeBg: const Color(0xFFFEF3C7),
+  //         ),
+  //       ],
+  //     ),
+  //   );
+  // }
 
-  Widget _buildPreviewTab({
-    required String label,
-    required ReceiptStatus status,
-    required Color activeColor,
-    required Color activeBg,
-  }) {
-    final isSelected = _activeStatus == status;
-    return Expanded(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => safeSetState(() => _activeStatus = status),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          decoration: BoxDecoration(
-            color: isSelected ? activeBg : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? activeColor : const Color(0xFF64748B),
-              fontFamily: isSelected
-                  ? AppTypography.outfitBold
-                  : AppTypography.outfitMedium,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  // Widget _buildPreviewTab({
+  //   required String label,
+  //   required ReceiptStatus status,
+  //   required Color activeColor,
+  //   required Color activeBg,
+  // }) {
+  //   final isSelected = _activeStatus == status;
+  //   return Expanded(
+  //     child: GestureDetector(
+  //       behavior: HitTestBehavior.opaque,
+  //       onTap: () => safeSetState(() => _activeStatus = status),
+  //       child: AnimatedContainer(
+  //         duration: const Duration(milliseconds: 200),
+  //         padding: const EdgeInsets.symmetric(vertical: 7),
+  //         decoration: BoxDecoration(
+  //           color: isSelected ? activeBg : Colors.transparent,
+  //           borderRadius: BorderRadius.circular(8),
+  //         ),
+  //         alignment: Alignment.center,
+  //         child: Text(
+  //           label,
+  //           style: TextStyle(
+  //             fontSize: 12.5,
+  //             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+  //             color: isSelected ? activeColor : const Color(0xFF64748B),
+  //             fontFamily: isSelected
+  //                 ? AppTypography.outfitBold
+  //                 : AppTypography.outfitMedium,
+  //           ),
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 
   /// Fixed bottom action buttons tailored for each status state.
   Widget _buildBottomActionButtons() {

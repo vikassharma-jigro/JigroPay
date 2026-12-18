@@ -15,7 +15,7 @@ class HelpSupportRepositoryImpl implements HelpSupportRepository {
     Duration? cacheTtl,
   }) : _apiClient = apiClient ?? ApiClient.instance,
        _cacheServices = cacheServices ?? HiveCacheService.instance,
-       _cacheTtl = cacheTtl ?? const Duration(hours: 24);
+       _cacheTtl = cacheTtl ?? const Duration(days: 1);
 
   final ApiClient _apiClient;
   final HiveCacheService _cacheServices;

@@ -9,7 +9,7 @@ class HiveCacheService {
   static const String _boxName = 'service_cache';
 
   /// Default cache time-to-live for service categories.
-  static const Duration defaultTtl = Duration(hours: 24);
+  static const Duration defaultTtl = Duration(seconds: 6);
 
   Box? _box;
 

@@ -29,7 +29,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>JigroPay needs camera access to take a profile photo.</string>
 	<key>NSContactsUsageDescription</key>
-	<string>This app needs access to your contacts to show them.</string>
+	<string>JigroPay uses your device contacts to display names and phone numbers so you can easily select the person you want to make a payment to. Your contacts are accessed locally and are not uploaded or stored by JigroPay.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>JigroPay needs access to your photo library to update your profile picture.</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

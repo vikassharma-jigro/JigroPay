@@ -13,6 +13,7 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/empty_state_widget.dart';
+import '../../../../core/widgets/loading_overlay.dart';
 import '../../../history/data/models/transaction_model.dart';
 import '../../data/repositories/recharge_repository_impl.dart';
 import '../../domain/usecases/get_recent_recharges_usecase.dart';
@@ -47,8 +48,9 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
   final TextEditingController _searchController = TextEditingController();
   List<Contact> _contacts = [];
   List<Contact> _filteredContacts = [];
-  bool _isLoadingContacts = true;
   bool _permissionDenied = false;
+  bool _isPermanentlyDenied = false;
+  bool _isLoadingContacts = true;
   bool _isNavigating = false;
 
   @override
@@ -75,6 +77,11 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
   }
 
   Future<void> _checkPermissionAndLoad() async {
+    if (mounted && !_isLoadingContacts) {
+      safeSetState(() {
+        _isLoadingContacts = true;
+      });
+    }
     final status = await Permission.contacts.status;
     if (status.isGranted || status.isLimited) {
       await _loadContacts();
@@ -88,52 +95,63 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
     }
   }
 
+  /* 
+      Contact Access Pop Up Function. 
+  */
   Future<void> _requestContactPermission() async {
+    if (!mounted) return;
+
     final status = await Permission.contacts.status;
+
+    if (status.isGranted || status.isLimited) {
+      await _handleContactsGranted();
+      return;
+    }
+
     if (status.isPermanentlyDenied) {
-      await openAppSettings();
+      safeSetState(() {
+        _permissionDenied = true;
+        _isPermanentlyDenied = true;
+      });
       return;
     }
 
-    final reqStatus = await Permission.contacts.request();
-    if (reqStatus.isGranted || reqStatus.isLimited) {
-      if (mounted) {
-        safeSetState(() {
-          _isLoadingContacts = true;
-        });
-      }
-      await _loadContacts();
+    final result = await Permission.contacts.request();
+
+    if (result.isGranted || result.isLimited) {
+      await _handleContactsGranted();
       return;
     }
 
-    if (!reqStatus.isPermanentlyDenied) {
-      final nativeGranted =
-          await FlutterContacts.requestPermission(readonly: true);
-      if (nativeGranted) {
-        if (mounted) {
-          safeSetState(() {
-            _isLoadingContacts = true;
-          });
-        }
-        await _loadContacts();
-        return;
-      }
-    }
+    if (!mounted) return;
 
-    final newStatus = await Permission.contacts.status;
-    if (newStatus.isPermanentlyDenied) {
-      await openAppSettings();
-    } else {
-      if (mounted) {
-        safeSetState(() {
-          _permissionDenied = true;
-          _isLoadingContacts = false;
-        });
-      }
-    }
+    safeSetState(() {
+      _permissionDenied = true;
+      _isPermanentlyDenied = result.isPermanentlyDenied;
+      _isLoadingContacts = false;
+    });
+  }
+
+  /* 
+      Contact Access Granted Function. 
+  */
+  Future<void> _handleContactsGranted() async {
+    if (!mounted) return;
+
+    safeSetState(() {
+      _isLoadingContacts = true;
+      _permissionDenied = false;
+    });
+
+    await _loadContacts();
   }
 
   Future<void> _loadContacts() async {
+    if (mounted && !_isLoadingContacts) {
+      safeSetState(() {
+        _isLoadingContacts = true;
+      });
+    }
     try {
       final contacts = await FlutterContacts.getContacts(
         withProperties: true,
@@ -542,64 +560,64 @@ class _MobileRechargeNumberViewState extends State<_MobileRechargeNumberView>
 
   Widget _buildContactsView() {
     if (_isLoadingContacts) {
-      return const Center(child: CircularProgressIndicator.adaptive());
+      return const ListShimmerLoader(message: 'Loading contacts...');
     }
 
     if (_permissionDenied) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SvgPicture.asset(AppAssets.contactBook),
-            const SizedBox(height: 12),
-            const Text(
-              'Contact Access is Off',
-              style: TextStyle(
-                fontFamily: AppTypography.outfitBold,
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: AppColors.black,
-              ),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'JigroPay needs contact access to help you\nselect a mobile number for recharge.',
-              style: TextStyle(
-                fontFamily: AppTypography.outfitMedium,
-                fontSize: 16,
-                color: AppColors.grey,
-              ),
-            ),
-            const SizedBox(height: 50),
-            AppButton(
-              onPressed: _requestContactPermission,
-              label: 'Allow Contact Access',
-              width: MediaQuery.sizeOf(context).width * .9,
-            ),
-            const SizedBox(height: 6),
-            TextButton(
-              onPressed: () {
-                context.pop();
-              },
-              child: Text(
-                'Not Now',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: AppColors.grey,
-                  fontFamily: AppTypography.outfitMedium,
+        child: Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SvgPicture.asset(AppAssets.contactBook),
+              const SizedBox(height: 12),
+              Text(
+                _isPermanentlyDenied
+                    ? 'Contact Permission Denied'
+                    : 'Permission Required',
+                style: const TextStyle(
+                  fontFamily: AppTypography.outfitBold,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.black,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 6),
+              Text(
+                _isPermanentlyDenied
+                    ? 'Contact access is disabled. Please enable it '
+                          'from your device settings to select a mobile number.'
+                    : 'You denied contact access. To select a mobile '
+                          'number directly from your contacts, please allow access.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: AppTypography.outfitMedium,
+                  fontSize: 16,
+                  color: AppColors.grey,
+                ),
+              ),
+              const SizedBox(height: 50),
+              AppButton(
+                onPressed: _isPermanentlyDenied
+                    ? () => openAppSettings()
+                    : _requestContactPermission,
+                label: _isPermanentlyDenied ? 'Open Settings' : 'Continue',
+                width: MediaQuery.sizeOf(context).width * .9,
+              ),
+            ],
+          ),
         ),
       );
     }
 
     if (_filteredContacts.isEmpty) {
-      return const EmptyStateWidget(
+      return EmptyStateWidget(
         icon: Icons.contacts_outlined,
         title: 'No Contacts Found',
-        subtitle: 'No contacts match your search query',
+        subtitle: _contacts.isEmpty
+            ? 'No contacts available on your device'
+            : 'No contacts match your search query',
       );
     }
 
